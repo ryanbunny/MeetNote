@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeetNote · 腾讯会议本机录屏与纪要工作台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- 48px Single-Row Glass Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="brand-btn" data-action="go-home" title="返回 MeetNote 工作台首页">
+          <span class="brand-mark" data-icon="logo" data-icon-class="ico-sm"></span>
+          <span class="brand-name">MeetNote</span>
+        </button>
+        <button type="button" class="icon-btn" id="sidebarToggleBtn" data-action="toggle-sidebar" title="折叠/展开会议列表 (⌘\)">
+          <span data-icon="sidebar"></span>
+        </button>
+      </div>
+
+      <button type="button" class="cmd-trigger" id="cmdTriggerBtn" data-action="open-cmd" title="全局检索会议、逐字稿或快捷命令">
+        <span class="cmd-trigger-left">
+          <span data-icon="search" data-icon-class="ico-sm"></span>
+          <span class="cmd-trigger-label">搜索会议、原话或命令...</span>
+        </span>
+        <kbd class="kbd" id="cmdTriggerKbd">⌘K</kbd>
+      </button>
+
+      <div class="topbar-right">
+        <button type="button" class="env-dot-btn" id="envStatusBtn" data-action="env-click" title="环境与腾讯会议检测状态">
+          <span class="status-dot" id="envStatusDot"></span>
+          <span id="envStatusLabel">检测中</span>
+        </button>
+
+        <span class="mic-muted-chip hidden" id="micMutedChip" title="麦克风持续无输入，请检查输入设备">
+          <span data-icon="micOff" data-icon-class="ico-xs"></span>
+          <span>麦克风无声</span>
+        </span>
+
+        <div class="record-split" id="recordSplit">
+          <button type="button" class="btn-rec-main" id="recordToggleBtn" data-action="toggle-record">
+            <span class="rec-dot-live"></span>
+            <canvas class="rec-wave-canvas hidden" id="liveWaveCanvas" width="88" height="32"></canvas>
+            <span class="tabular" id="recordBtnText">开始录制</span>
+          </button>
+          <button type="button" class="btn-rec-caret" id="recordModeBtn" data-action="toggle-record-menu" title="选择录制范围" aria-label="选择录制范围">
+            <span data-icon="chevronDown" data-icon-class="ico-xs"></span>
+          </button>
+        </div>
+
+        <input id="importFileInput" type="file" multiple accept="video/*,audio/*,.mp4,.mov,.mkv,.m4a,.wav,.mp3" class="hidden" />
+        <button type="button" class="icon-btn" id="importBtn" data-action="trigger-import" title="导入音视频文件（支持批量多选）">
+          <span data-icon="upload"></span>
+        </button>
+        <button type="button" class="icon-btn" id="themeToggleBtn" data-action="cycle-theme" title="切换外观主题（跟随系统 / 浅色 / 暗色）">
+          <span id="themeIconHost" data-icon="monitor"></span>
+        </button>
+        <button type="button" class="icon-btn" id="settingsBtn" data-action="open-settings" title="设置">
+          <span data-icon="settings"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-blocking Inline Permission Banner -->
+    <div class="perm-banner hidden" id="permBanner">
+      <div class="perm-banner-left">
+        <span data-icon="alertTriangle" data-icon-class="ico-sm"></span>
+        <span id="permBannerText">尚未授予 macOS 录屏或麦克风权限，授权并征得参会人同意后再录制。</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="btn btn-sm btn-secondary" data-action="open-perm-modal">立即引导授权</button>
+      </div>
+    </div>
+
+    <!-- Live Recording Control Banner (Video Source Badge + Pause/Resume + 1-Click Hot Switch + Mic & Disk Guard) -->
+    <div class="live-rec-banner hidden" id="liveRecBanner" aria-live="polite">
+      <div class="live-rec-left">
+        <span class="live-rec-indicator">
+          <span class="status-dot live" id="liveRecDot"></span>
+          <span class="live-rec-target" id="liveRecTargetLabel">正在录制会议</span>
+        </span>
+        <span class="live-paused-badge hidden" id="livePausedBadge" title="录制已暂停，恢复后时间轴无缝衔接">
+          <span data-icon="pause" data-icon-class="ico-xs"></span>
+          <span>已暂停</span>
+        </span>
+        <span class="video-source-badge" id="liveVideoSourceBadge">
+          <span id="liveVideoSourceIcon" data-icon="video" data-icon-class="ico-xs"></span>
+          <span id="liveVideoSourceLabel">会议室窗口</span>
+        </span>
+        <span class="live-mic-chip hidden" id="liveMicChip" title="当前本机输入麦克风设备">
+          <span data-icon="mic" data-icon-class="ico-xs"></span>
+          <span id="liveMicNameLabel"></span>
+        </span>
+        <span class="live-disk-chip hidden" id="liveDiskWarnChip" title="可用磁盘空间低于 2 GB，低于 500 MB 将自动安全停录以防文件损坏">
+          <span data-icon="alertTriangle" data-icon-class="ico-xs"></span>
+          <span>磁盘空间低于 2 GB</span>
+        </span>
+      </div>
+      <div class="live-rec-right">
+        <button type="button" class="live-pause-btn" id="livePauseResumeBtn" data-action="toggle-pause-record" title="暂停或恢复录制（不写静音垃圾，时间轴无缝衔接）">
+          <span id="livePauseResumeIcon" data-icon="pause" data-icon-class="ico-xs"></span>
+          <span id="livePauseResumeLabel">暂停</span>
+        </button>
+        <div class="live-source-switch hidden" id="liveSourceSwitch" role="group" aria-label="录中画面来源热切">
+          <button type="button" class="live-src-btn is-active" id="liveSrcAutoBtn" data-action="set-video-source" data-source="auto" title="自动追踪腾讯会议室与本机自共享画面">
+            <span data-icon="video" data-icon-class="ico-xs"></span>
+            <span>自动追踪</span>
+          </button>
+          <button type="button" class="live-src-btn" id="liveSrcRoomBtn" data-action="set-video-source" data-source="meeting_window" title="锁定仅录制腾讯会议室窗口（切桌面或本机共享均不切全屏）">
+            <span data-icon="appWindow" data-icon-class="ico-xs"></span>
+            <span>仅会议室</span>
+          </button>
+          <button type="button" class="live-src-btn" id="liveSrcDisplayBtn" data-action="set-video-source" data-source="display" title="手动一键强制切录当前整个屏幕（声音仍仅录腾讯会议）">
+            <span data-icon="monitor" data-icon-class="ico-xs"></span>
+            <span>切录全屏</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Collapsible Date-Grouped Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+          <div class="search-box">
+            <span class="search-ico" data-icon="search" data-icon-class="ico-xs"></span>
+            <input id="meetingSearch" type="text" placeholder="过滤会议标题或标签..." autocomplete="off" />
+          </div>
+          <button type="button" class="icon-btn sidebar-merge-btn" id="mergeModeToggleBtn" data-action="toggle-merge-mode" title="多选合并多场会议" aria-label="多选合并多场会议" aria-pressed="false">
+            <span data-icon="merge" data-icon-class="ico-sm"></span>
+          </button>
+        </div>
+        <div class="sidebar-filter-bar" id="sidebarFilterBar" role="tablist" aria-label="会议列表筛选">
+          <button type="button" class="sf-tab is-active" data-action="set-meeting-filter" data-filter="all" role="tab" aria-selected="true">
+            <span>全部</span>
+          </button>
+          <button type="button" class="sf-tab" data-action="set-meeting-filter" data-filter="pinned" role="tab" aria-selected="false">
+            <span data-icon="pin" data-icon-class="ico-xs"></span>
+            <span>置顶</span>
+            <span class="sf-count hidden" id="sfPinnedCount">0</span>
+          </button>
+          <button type="button" class="sf-tab" data-action="set-meeting-filter" data-filter="archived" role="tab" aria-selected="false">
+            <span data-icon="archive" data-icon-class="ico-xs"></span>
+            <span>已归档</span>
+            <span class="sf-count hidden" id="sfArchivedCount">0</span>
+          </button>
+        </div>
+        <div id="meetingList" class="meeting-list"></div>
+        <div class="sidebar-merge-bar" id="sidebarMergeBar" aria-hidden="true">
+          <span class="merge-bar-count tabular" id="mergeSelectedCount">已选 0 场</span>
+          <div class="merge-bar-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="openMergeDialogBtn" data-action="open-merge-dialog" disabled>合并为同一场</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-action="cancel-merge-mode">取消</button>
+          </div>
+        </div>
+        <button type="button" class="sidebar-storage-bar" id="sidebarStorageBar" data-action="open-settings-storage" title="查看会议存储占用、一键瘦身与系统体检">
+          <span class="ssb-left">
+            <span data-icon="hardDrive" data-icon-class="ico-xs"></span>
+            <span id="sidebarStorageLabel">存储占用</span>
+          </span>
+          <span class="ssb-right tabular" id="sidebarStorageSize">--</span>
+        </button>
+      </aside>
+
+      <!-- Main Studio Panel -->
+      <main class="main-panel" id="mainPanel">
+        <!-- Empty Welcome State -->
+        <section id="emptyState" class="empty-state">
+          <div class="empty-card">
+            <div class="empty-emblem" data-icon="waveform" data-icon-class="ico-lg"></div>
+            <h2>随时记录每一场腾讯会议</h2>
+            <p>
+              录制前请告知参会人并取得同意。配置云服务后，音频和逐字稿会分别发送至所选服务。
+            </p>
+            <div class="quick-steps">
+              <div class="step-card">
+                <div class="step-head"><span class="step-num">1</span><span>选择录制范围</span></div>
+                <div class="muted tiny" id="homeStep1Desc">从右上角或菜单栏手动录制。自动开录默认关闭。</div>
+              </div>
+              <div class="step-card">
+                <div class="step-head"><span class="step-num">2</span><span>泳道回看与认人</span></div>
+                <div class="muted tiny">多说话人时间轴一目了然，支持换句声波试听与 AI 姓名建议一键采纳。</div>
+              </div>
+              <div class="step-card">
+                <div class="step-head"><span class="step-num">3</span><span>双栏证据溯源</span></div>
+                <div class="muted tiny" id="homeStep3Desc">悬停或点击纪要时间戳秒跳原话与画面，支持 ⌘K 跨会议全文检索。</div>
+              </div>
+            </div>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-danger" data-action="toggle-record">
+                <span data-icon="record" data-icon-class="ico-xs"></span>
+                <span>立即开始录制</span>
+              </button>
+              <button type="button" class="btn btn-secondary" data-action="trigger-import">
+                <span data-icon="upload" data-icon-class="ico-sm"></span>
+                <span>导入已有音视频</span>
+              </button>
+              <button type="button" class="btn btn-secondary" data-action="open-settings">
+                <span data-icon="settings" data-icon-class="ico-sm"></span>
+                <span>检查模型与自动录制</span>
+              </button>
+            </div>
+            <p class="empty-existing-hint hidden" id="homeExistingHint"></p>
+          </div>
+        </section>
+
+        <!-- Anti-Flash Skeleton (>120ms) -->
+        <section id="detailSkeleton" class="detail-skeleton hidden" aria-hidden="true">
+          <div class="skel-box skel-head"></div>
+          <div class="skel-box skel-video"></div>
+          <div class="skel-split">
+            <div class="skel-box skel-col"></div>
+            <div class="skel-box skel-col"></div>
+          </div>
+        </section>
+
+        <!-- Selected Meeting Studio View -->
+        <section id="detailView" class="detail-view hidden">
+          <!-- Focused Detail Header -->
+          <div class="detail-header">
+            <div class="detail-title-group">
+              <input id="detailTitleInput" class="detail-title-input" type="text" aria-label="会议标题" />
+              <div class="detail-meta-row" id="detailMetaRow"></div>
+            </div>
+            <div class="detail-actions">
+              <button type="button" class="icon-btn" id="pinMeetingBtn" data-action="toggle-pin-meeting" title="置顶这场会议" aria-label="置顶这场会议" aria-pressed="false">
+                <span data-icon="pin" data-icon-class="ico-sm"></span>
+              </button>
+              <button type="button" class="icon-btn" id="archiveMeetingBtn" data-action="toggle-archive-meeting" title="归档这场会议" aria-label="归档这场会议" aria-pressed="false">
+                <span data-icon="archive" data-icon-class="ico-sm"></span>
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" id="exportMenuBtn" data-action="toggle-export-menu" title="洁净复制与全格式导出">
+                <span data-icon="external" data-icon-class="ico-xs"></span>
+                <span>导出</span>
+                <span data-icon="chevronDown" data-icon-class="ico-xs"></span>
+              </button>
+              <button type="button" class="icon-btn" id="revealDirBtn" data-action="reveal-finder" title="在访达中打开目录" aria-label="在访达中打开目录">
+                <span data-icon="folder" data-icon-class="ico-sm"></span>
+              </button>
+              <button type="button" class="icon-btn" id="moreActionsBtn" data-action="toggle-more-menu" title="更多操作" aria-label="更多操作">
+                <span data-icon="more" data-icon-class="ico-sm"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pipeline Progress Banner (Keyed partial updates only) -->
+          <div id="pipelineBanner" class="pipeline-banner hidden">
+            <div class="pipeline-row">
+              <span id="pipelineStageBadge" class="stage-badge stage-working">处理中</span>
+              <span id="pipelineMessage" class="pipeline-msg"></span>
+              <span id="pipelinePct" class="pipeline-pct tabular">0%</span>
+              <div class="topbar-right hidden" id="pipelineRejoinBtns">
+                <button type="button" class="btn btn-sm btn-rejoin" id="finalizeNowBtn" data-action="finalize-now">
+                  <span data-icon="sparkle" data-icon-class="ico-xs"></span>
+                  <span>立即生成纪要</span>
+                </button>
+              </div>
+              <div class="topbar-right hidden" id="pipelineRetryBtns">
+                <button type="button" class="btn-micro" data-action="reprocess" data-stage="compressing">重跑全流程</button>
+                <button type="button" class="btn-micro" data-action="reprocess" data-stage="transcribing">重试转写</button>
+                <button type="button" class="btn-micro" data-action="reprocess" data-stage="summarizing">重试纪要</button>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div id="pipelineProgressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Cinema Video Stage (Docks into top-right mini PiP on scroll) -->
+          <div class="media-anchor" id="mediaAnchor">
+            <div class="cinema-stage" id="cinemaStage">
+              <div class="player-viewport" id="playerViewport">
+                <video id="videoPlayer" playsinline preload="metadata"></video>
+                <audio id="audioPlayer" controls preload="metadata" class="hidden"></audio>
+                <div id="noMediaPlaceholder" class="no-media hidden">
+                  <span data-icon="video" data-icon-class="ico"></span>
+                  <span id="noMediaText">暂无可播放的录屏文件</span>
+                </div>
+
+                <div class="mini-close-bar">
+                  <button type="button" class="stage-overlay-btn" data-action="scroll-to-cinema" title="回到顶部影院视图">
+                    <span data-icon="maximize" data-icon-class="ico-xs"></span>
+                  </button>
+                  <button type="button" class="stage-overlay-btn" data-action="dismiss-mini" title="暂时收起悬浮微窗">
+                    <span data-icon="x" data-icon-class="ico-xs"></span>
+                  </button>
+                </div>
+
+                <div class="stage-caption hidden" id="stageCaption">
+                  <div class="stage-caption-pill" id="stageCaptionPill"></div>
+                </div>
+              </div>
+
+              <div class="player-controls">
+                <div class="player-ctrl-left">
+                  <button type="button" class="icon-btn" id="playPauseBtn" data-action="play-pause" title="播放 / 暂停 (Space)">
+                    <span id="playPauseIcon" data-icon="play" data-icon-class="ico-sm"></span>
+                  </button>
+                  <button type="button" class="icon-btn hide-in-mini" data-action="seek-delta" data-delta="-5" title="后退 5 秒 (J)">
+                    <span data-icon="skipBack" data-icon-class="ico-sm"></span>
+                  </button>
+                  <button type="button" class="icon-btn hide-in-mini" data-action="seek-delta" data-delta="5" title="前进 5 秒 (L)">
+                    <span data-icon="skipFwd" data-icon-class="ico-sm"></span>
+                  </button>
+                  <span class="mono time-readout" id="playerTimeLabel">00:00 / 00:00</span>
+                </div>
+
+                <div class="player-ctrl-right">
+                  <div class="speed-pills" id="speedPills">
+                    <button type="button" class="speed-btn" data-action="set-rate" data-rate="1">1.0x</button>
+                    <button type="button" class="speed-btn" data-action="set-rate" data-rate="1.25">1.25x</button>
+                    <button type="button" class="speed-btn" data-action="set-rate" data-rate="1.5">1.5x</button>
+                    <button type="button" class="speed-btn" data-action="set-rate" data-rate="2">2.0x</button>
+                  </div>
+                  <button type="button" class="btn-micro hide-in-mini" data-action="toggle-bookmark-composer" title="在当前时刻打重点书签 (M)">
+                    <span data-icon="bookmark" data-icon-class="ico-xs"></span>
+                    <span>标记重点</span>
+                    <kbd class="kbd">M</kbd>
+                  </button>
+                  <button type="button" class="icon-btn hide-in-mini" data-action="toggle-fullscreen" title="全屏观看">
+                    <span data-icon="maximize" data-icon-class="ico-sm"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 100% Width Canvas Multi-Speaker Swimlane Timeline + Bookmarks -->
+          <div class="timeline-card" id="timelineCard">
+            <div class="timeline-canvas-wrap">
+              <canvas id="timelineCanvas"></canvas>
+              <div id="timelineTooltip" class="timeline-tooltip hidden"></div>
+            </div>
+            <div class="timeline-footer">
+              <div class="bookmark-strip" id="bookmarkStrip">
+                <span class="tiny tertiary">按 M 键或点击「标记重点」可在时间轴打点</span>
+              </div>
+              <button type="button" class="btn-micro" data-action="toggle-bookmark-composer">
+                <span data-icon="plus" data-icon-class="ico-xs"></span>
+                <span>打点</span>
+              </button>
+            </div>
+            <div class="bm-composer hidden" id="bookmarkComposer">
+              <select class="select-clean" id="bmKindSelect" aria-label="书签类型">
+                <option value="highlight">重点结论</option>
+                <option value="todo">待办事项</option>
+                <option value="question">待确认疑问</option>
+              </select>
+              <input class="input-clean" id="bmNoteInput" type="text" placeholder="输入简短备注（可选，Enter 保存）..." />
+              <span class="mono tiny muted" id="bmTimePreview">00:00</span>
+              <button type="button" class="btn btn-sm btn-primary" data-action="save-bookmark">保存</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-action="close-bookmark-composer">取消</button>
+            </div>
+          </div>
+
+          <!-- Compact Speaker Capsules Strip (AI hints + click to audition/rename) -->
+          <div class="speaker-strip" id="speakerStrip"></div>
+          <audio id="auditionAudio" class="hidden"></audio>
+
+          <!-- 55% / 45% Split Evidence Workbench (Summary <-> Transcript) -->
+          <div class="workbench-card" id="workbenchCard">
+            <div class="workbench-bar">
+              <div class="wb-bar-left">
+                <div class="segmented" id="layoutModeGroup">
+                  <button type="button" class="seg-opt is-active" data-action="set-layout" data-layout="split" title="纪要与逐字稿双栏联动">
+                    <span data-icon="columns" data-icon-class="ico-xs"></span>
+                    <span>双栏联动</span>
+                  </button>
+                  <button type="button" class="seg-opt" data-action="set-layout" data-layout="summary" title="专注阅读会议纪要">
+                    <span data-icon="fileText" data-icon-class="ico-xs"></span>
+                    <span>仅纪要</span>
+                  </button>
+                  <button type="button" class="seg-opt" data-action="set-layout" data-layout="transcript" title="专注查看发言逐字稿">
+                    <span data-icon="list" data-icon-class="ico-xs"></span>
+                    <span>仅逐字稿</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="wb-bar-right">
+                <select id="regenTemplateSelect" class="select-clean" aria-label="纪要模板">
+                  <option value="standard">标准会议纪要</option>
+                  <option value="tech_review">技术评审纪要</option>
+                  <option value="weekly_sync">项目周会同步</option>
+                  <option value="custom">自定义提示词</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-secondary" id="regenBtn" data-action="regenerate-summary">
+                  <span data-icon="sparkle" data-icon-class="ico-xs"></span>
+                  <span>重新生成</span>
+                </button>
+                <button type="button" class="btn btn-sm btn-ghost" data-action="copy-text" data-kind="summary" title="复制会议纪要 Markdown">
+                  <span data-icon="copy" data-icon-class="ico-xs"></span>
+                  <span>复制纪要</span>
+                </button>
+                <button type="button" class="icon-btn" data-action="download-artifact" data-kind="summary" title="下载纪要 .md" aria-label="下载纪要 .md">
+                  <span data-icon="download" data-icon-class="ico-xs"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="workbench-split" id="workbenchSplit">
+              <!-- Left Pane: Structured Action Items + Streaming Markdown Summary -->
+              <div class="pane-col summary-col">
+                <div class="pane-subbar">
+                  <span class="pane-heading">
+                    <span data-icon="sparkle" data-icon-class="ico-xs"></span>
+                    <span>智能会议纪要</span>
+                    <span class="stage-badge stage-working hidden" id="summaryStreamBadge">流式生成中</span>
+                  </span>
+                  <span class="tiny tertiary">悬停时间戳预览原话，点击秒跳联动</span>
+                </div>
+                <div class="summary-scroll" id="summaryScroll">
+                  <div id="summaryStaleBanner" class="summary-stale-banner hidden">
+                    <span class="stale-banner-left">
+                      <span data-icon="alertCircle" data-icon-class="ico-xs"></span>
+                      <span>逐字稿已修订 · 点击更新纪要</span>
+                    </span>
+                    <button type="button" class="btn-micro stale-refresh-btn" data-action="regenerate-summary">
+                      <span data-icon="sparkle" data-icon-class="ico-xs"></span>
+                      <span>更新纪要</span>
+                    </button>
+                  </div>
+                  <div id="actionItemsPanel" class="actions-panel hidden"></div>
+                  <article id="summaryPane" class="markdown-body"></article>
+                </div>
+              </div>
+
+              <!-- Draggable Split Resizer -->
+              <div class="split-resizer" id="splitResizer" role="separator" aria-orientation="vertical" aria-label="拖拽调整双栏比例"></div>
+
+              <!-- Right Pane: Virtualized Sync Transcript -->
+              <div class="pane-col transcript-col">
+                <div class="pane-subbar">
+                  <span class="pane-heading">
+                    <span data-icon="list" data-icon-class="ico-xs"></span>
+                    <span>发言逐字稿</span>
+                    <span id="segCountBadge" class="count-pill">0</span>
+                  </span>
+                  <div class="transcript-tools">
+                    <div class="transcript-search-wrap">
+                      <span class="search-ico" data-icon="search" data-icon-class="ico-xs"></span>
+                      <input id="transcriptSearch" type="text" placeholder="搜原话 (/)" autocomplete="off" />
+                    </div>
+                    <button type="button" class="icon-btn" data-action="copy-text" data-kind="transcript" title="复制完整逐字稿">
+                      <span data-icon="copy" data-icon-class="ico-xs"></span>
+                    </button>
+                    <button type="button" class="icon-btn" data-action="download-artifact" data-kind="transcript" title="下载逐字稿 .md">
+                      <span data-icon="download" data-icon-class="ico-xs"></span>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="speakerFilterBar" class="transcript-filter-strip"></div>
+
+                <div class="vlist-wrap">
+                  <div id="transcriptViewport" class="vlist-viewport">
+                    <div id="transcriptContent" class="vlist-content"></div>
+                    <div id="transcriptEmpty" class="vlist-empty hidden">暂无匹配的逐字稿内容</div>
+                  </div>
+                  <button type="button" class="follow-fab hidden" id="resumeFollowBtn" data-action="resume-follow">
+                    <span data-icon="arrowDown" data-icon-class="ico-xs"></span>
+                    <span>回到当前播放位置</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Print-only full non-virtualized transcript (populated on beforeprint) -->
+          <section id="printTranscriptSection" class="print-only-transcript" aria-hidden="true"></section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Popovers -->
+  <div id="recordModeMenu" class="popover-menu popover-record hidden" role="menu">
+    <button type="button" class="menu-item" data-action="select-capture-mode" data-mode="tencent_app">
+      <span class="menu-item-left"><span data-icon="video" data-icon-class="ico-sm"></span><span>锁定腾讯会议窗口</span></span>
+      <span class="menu-check" id="modeCheckTencent" data-icon="check" data-icon-class="ico-xs"></span>
+    </button>
+    <button type="button" class="menu-item" data-action="select-capture-mode" data-mode="display" data-display-id="">
+      <span class="menu-item-left"><span data-icon="monitor" data-icon-class="ico-sm"></span><span>录制整个屏幕（默认主屏）</span></span>
+      <span class="menu-check hidden" id="modeCheckDisplay" data-icon="check" data-icon-class="ico-xs"></span>
+    </button>
+    <div id="recordDisplaysSection" class="hidden">
+      <div class="menu-sep"></div>
+      <details class="menu-details" id="recordDisplaysDetails">
+        <summary class="menu-details-summary">
+          <span class="menu-item-left"><span data-icon="monitor" data-icon-class="ico-xs"></span><span>指定显示器</span></span>
+          <span class="count-pill tabular" id="recordDisplaysCount">0</span>
+        </summary>
+        <div class="menu-sublist" id="recordDisplaysList"></div>
+      </details>
+    </div>
+    <div id="recordWindowsSection" class="hidden">
+      <div class="menu-sep"></div>
+      <details class="menu-details" id="recordWindowsDetails">
+        <summary class="menu-details-summary">
+          <span class="menu-item-left"><span data-icon="appWindow" data-icon-class="ico-xs"></span><span>锁定任意应用窗口</span></span>
+          <span class="count-pill tabular" id="recordWindowsCount">0</span>
+        </summary>
+        <div class="menu-sublist menu-sublist-scroll" id="recordWindowsList"></div>
+      </details>
+    </div>
+    <div id="recordRejoinSection" class="hidden">
+      <div class="menu-sep"></div>
+      <div class="menu-rejoin-hint">
+        <div class="menu-rejoin-title">
+          <span class="rejoin-dot-sm"></span>
+          <span>默认点击「开始录制」将自动续接上一场</span>
+        </div>
+        <div class="menu-rejoin-sub" id="recordRejoinHintSub"></div>
+      </div>
+      <button type="button" class="menu-item" id="recordForceNewBtn" data-action="start-record-force-new">
+        <span class="menu-item-left"><span data-icon="plus" data-icon-class="ico-sm"></span><span>开启全新会议（不续接）</span></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="exportMenu" class="popover-menu popover-export hidden" role="menu">
+    <div class="menu-group-label">洁净复制</div>
+    <button type="button" class="menu-item" data-action="clean-copy" data-format="plain">
+      <span class="menu-item-left"><span data-icon="copy" data-icon-class="ico-sm"></span><span>洁净复制（纯文本，去锚点发群聊）</span></span>
+    </button>
+    <button type="button" class="menu-item" data-action="clean-copy" data-format="rich">
+      <span class="menu-item-left"><span data-icon="fileDoc" data-icon-class="ico-sm"></span><span>洁净复制（富文本，粘贴飞书/Word）</span></span>
+    </button>
+    <div class="menu-sep"></div>
+    <div class="menu-group-label">笔记与排版文档</div>
+    <button type="button" class="menu-item" data-action="export-folder">
+      <span class="menu-item-left"><span data-icon="external" data-icon-class="ico-sm"></span><span>导出合并 Markdown 到 Obsidian</span></span>
+    </button>
+    <button type="button" class="menu-item" data-action="download-artifact" data-kind="docx">
+      <span class="menu-item-left"><span data-icon="fileDoc" data-icon-class="ico-sm"></span><span>下载 Word (.docx)</span></span>
+    </button>
+    <button type="button" class="menu-item" data-action="download-artifact" data-kind="pdf">
+      <span class="menu-item-left"><span data-icon="fileText" data-icon-class="ico-sm"></span><span>下载 PDF (.pdf)</span></span>
+    </button>
+    <button type="button" class="menu-item" data-action="print-meeting">
+      <span class="menu-item-left"><span data-icon="printer" data-icon-class="ico-sm"></span><span>打印 / 另存 PDF</span></span>
+    </button>
+    <div class="menu-sep"></div>
+    <div class="menu-group-label">源码、字幕与媒体</div>
+    <button type="button" class="menu-item" data-action="download-artifact" data-kind="summary">
+      <span class="menu-item-left"><span data-icon="download" data-icon-class="ico-sm"></span><span>下载 Markdown 纪要 (.md)</span></span>
+    </button>
+    <button type="button" class="menu-item" data-action="download-artifact" data-kind="transcript">
+      <span class="menu-item-left"><span data-icon="list" data-icon-class="ico-sm"></span><span>下载逐字稿 (.md)</span></span>
+    </button>
+    <button type="button" class="menu-item" data-action="download-artifact" data-kind="srt">
+      <span class="menu-item-left"><span data-icon="subtitles" data-icon-class="ico-sm"></span><span>下载 SRT 字幕 (.srt)</span></span>
+    </button>
+    <button type="button" class="menu-item" data-action="download-artifact" data-kind="vtt">
+      <span class="menu-item-left"><span data-icon="subtitles" data-icon-class="ico-sm"></span><span>下载 VTT 字幕 (.vtt)</span></span>
+    </button>
+    <button type="button" class="menu-item" id="exportAudioBtn" data-action="download-artifact" data-kind="audio">
+      <span class="menu-item-left"><span data-icon="music" data-icon-class="ico-sm"></span><span>下载纯音频 (.m4a)</span></span>
+    </button>
+    <button type="button" class="menu-item" id="exportVideoBtn" data-action="download-artifact" data-kind="video">
+      <span class="menu-item-left"><span data-icon="video" data-icon-class="ico-sm"></span><span>下载录屏 (.mp4)</span></span>
+    </button>
+  </div>
+
+  <div id="moreActionsMenu" class="popover-menu hidden" role="menu">
+    <button type="button" class="menu-item" id="moreSlimBtn" data-action="request-slim-meeting">
+      <span class="menu-item-left"><span data-icon="slim" data-icon-class="ico-sm"></span><span>瘦身（删视频留音频与文字）</span></span>
+    </button>
+    <button type="button" class="menu-item" data-action="reprocess" data-stage="transcribing">
+      <span class="menu-item-left"><span data-icon="refresh" data-icon-class="ico-sm"></span><span>重新转写与生成纪要</span></span>
+    </button>
+    <div class="menu-sep"></div>
+    <button type="button" class="menu-item is-danger" data-action="request-delete-meeting">
+      <span class="menu-item-left"><span data-icon="trash" data-icon-class="ico-sm"></span><span>删除这场会议</span></span>
+    </button>
+  </div>
+
+  <div id="speakerPopover" class="speaker-popover hidden" role="dialog" aria-label="发言人试听与改名"></div>
+  <div id="evidencePreview" class="evidence-preview hidden" aria-hidden="true"></div>
+
+  <!-- Native <dialog> 1: Cmd+K Global Command & Cross-Meeting FTS5 Search -->
+  <dialog id="cmdDialog" class="modal-dialog dialog-cmd">
+    <div class="cmd-input-row">
+      <span data-icon="search" data-icon-class="ico"></span>
+      <input id="cmdInput" type="text" placeholder="搜索所有会议逐字稿（支持 2 字中文）、切换会议或执行命令..." autocomplete="off" />
+      <kbd class="kbd">ESC</kbd>
+    </div>
+    <div id="cmdResults" class="cmd-results"></div>
+    <div class="cmd-foot">
+      <span>↑↓ 选择 · Enter 跳转 · Esc 关闭</span>
+      <span id="cmdStatusText">全局 FTS5 检索</span>
+    </div>
+  </dialog>
+
+  <!-- Native <dialog> 2: Tabbed Settings -->
+  <dialog id="settingsDialog" class="modal-dialog dialog-settings">
+    <div class="modal-head">
+      <h3>工作台设置</h3>
+      <button type="button" class="icon-btn" data-action="close-dialog" data-target="settingsDialog" aria-label="关闭">
+        <span data-icon="x" data-icon-class="ico-sm"></span>
+      </button>
+    </div>
+    <div class="settings-tabs" id="settingsTabs">
+      <button type="button" class="settings-tab is-active" data-action="switch-settings-tab" data-tab="asr">语音识别 (ASR)</button>
+      <button type="button" class="settings-tab" data-action="switch-settings-tab" data-tab="llm">大模型与纪要</button>
+      <button type="button" class="settings-tab" data-action="switch-settings-tab" data-tab="capture">录屏与自动开录</button>
+      <button type="button" class="settings-tab" data-action="switch-settings-tab" data-tab="export">导出与外观</button>
+      <span class="settings-tabs-divider" aria-hidden="true"></span>
+      <button type="button" class="settings-tab settings-tab-diag" data-action="switch-settings-tab" data-tab="storage">
+        <span data-icon="hardDrive" data-icon-class="ico-xs"></span>
+        <span>存储与体检</span>
+      </button>
+    </div>
+    <div class="modal-body">
+      <!-- Tab 1: ASR Engine Switcher & Hotwords -->
+      <div class="settings-pane" data-settings-pane="asr">
+        <p class="field-hint">录制结束或导入后，所选识别服务会接收音频。百炼还会同步热词。云端调用可能收费，密钥以明文保存在本机。</p>
+        <div class="asr-provider-switcher" id="asrProviderSwitch" role="radiogroup" aria-label="语音识别引擎">
+          <button type="button" class="asr-provider-opt is-active" id="asrProviderAliyunBtn" data-action="select-asr-provider" data-provider="aliyun_dashscope" role="radio" aria-checked="true">
+            <span class="asr-provider-top">
+              <span class="asr-provider-ico" data-icon="cloud" data-icon-class="ico-sm"></span>
+              <span class="asr-provider-title">阿里云百炼 DashScope</span>
+              <span class="asr-provider-check" data-icon="check" data-icon-class="ico-xs"></span>
+            </span>
+            <span class="asr-provider-desc">原生支持多人声纹区分与云端热词表</span>
+          </button>
+          <button type="button" class="asr-provider-opt" id="asrProviderOpenaiBtn" data-action="select-asr-provider" data-provider="openai_compatible" role="radio" aria-checked="false">
+            <span class="asr-provider-top">
+              <span class="asr-provider-ico" data-icon="globe" data-icon-class="ico-sm"></span>
+              <span class="asr-provider-title">OpenAI 兼容接口</span>
+              <span class="asr-provider-check" data-icon="check" data-icon-class="ico-xs"></span>
+            </span>
+            <span class="asr-provider-desc">支持 OpenAI / 硅基流动 / Groq / 本机 Whisper</span>
+          </button>
+        </div>
+
+        <!-- Provider Pane A: Aliyun DashScope -->
+        <div class="asr-provider-pane" id="asrPaneAliyun">
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label-left">
+                <span>阿里云百炼 API Key</span>
+                <em id="aliyunKeyStatus" class="status-tag"></em>
+              </span>
+              <input id="setAliyunKey" type="password" placeholder="地址不变时留空保留原 Key" autocomplete="off" />
+            </label>
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label-left" for="setAliyunModel">语音模型</label>
+                <button type="button" class="model-combo-meta-pill hidden" id="aliyunModelMeta" tabindex="-1"></button>
+              </div>
+              <div class="model-combo" id="comboAliyunModel" data-model-combo="asr_aliyun">
+                <input
+                  id="setAliyunModel"
+                  class="model-combo-input"
+                  type="text"
+                  placeholder="paraformer-v2"
+                  autocomplete="off"
+                  spellcheck="false"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-haspopup="listbox"
+                />
+                <div class="model-combo-actions">
+                  <button
+                    type="button"
+                    class="model-combo-btn model-combo-toggle"
+                    tabindex="-1"
+                    title="展开或收起官方模型列表"
+                    aria-label="展开官方模型列表"
+                  >
+                    <span class="model-combo-chevron" data-icon="chevronDown" data-icon-class="ico-sm"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <label class="field">
+              <span>接口地址（Base URL）</span>
+              <input id="setAliyunBase" type="text" placeholder="https://dashscope.aliyuncs.com/api/v1" />
+            </label>
+            <label class="field">
+              <span>参考远端发言人数（可选）</span>
+              <input id="setSpeakerHint" type="number" min="2" max="50" placeholder="自动识别" />
+            </label>
+            <label class="field full">
+              <span>常用专业术语 / 同事姓名热词表（逗号或换行分隔，用于纠偏 ASR 同音错字）</span>
+              <textarea id="setAsrHotwords" rows="2" placeholder="例如：ScreenCaptureKit, 硅基流动, 压测脚本, 张伟"></textarea>
+              <div class="hotwords-status-row" id="hotwordsStatusRow">
+                <span class="hotwords-status-badge is-idle" id="hotwordsStatusBadge">热词未配置</span>
+                <span class="hotwords-status-err hidden" id="hotwordsStatusError"></span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Provider Pane B: OpenAI-Compatible ASR -->
+        <div class="asr-provider-pane hidden" id="asrPaneOpenai">
+          <div class="asr-presets-card">
+            <div class="asr-presets-head">
+              <span class="asr-presets-label">
+                <span data-icon="zap" data-icon-class="ico-xs"></span>
+                <span>一键填充常用服务预设</span>
+              </span>
+              <span class="asr-presets-note" id="openaiPresetHint">点击填入地址与推荐模型，可自由修改</span>
+            </div>
+            <div class="asr-preset-pills" id="openaiAsrPresetBar" role="group" aria-label="OpenAI 兼容语音服务预设">
+              <button type="button" class="asr-preset-pill" data-action="apply-openai-asr-preset" data-preset="openai">
+                <span class="asr-preset-name">OpenAI Whisper</span>
+                <span class="asr-preset-tag">需 Key</span>
+              </button>
+              <button type="button" class="asr-preset-pill" data-action="apply-openai-asr-preset" data-preset="siliconflow">
+                <span class="asr-preset-name">硅基流动 SenseVoice</span>
+                <span class="asr-preset-tag">需 Key</span>
+              </button>
+              <button type="button" class="asr-preset-pill" data-action="apply-openai-asr-preset" data-preset="groq">
+                <span class="asr-preset-name">Groq Whisper</span>
+                <span class="asr-preset-tag">需 Key</span>
+              </button>
+              <button type="button" class="asr-preset-pill" data-action="apply-openai-asr-preset" data-preset="local">
+                <span class="asr-preset-name">本机 Whisper</span>
+                <span class="asr-preset-tag is-free">免 Key</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>接口地址（Base URL）</span>
+              <input id="setOpenaiAsrBase" type="text" placeholder="https://api.openai.com/v1" autocomplete="off" />
+            </label>
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label-left" for="setOpenaiAsrModel">模型名称（Model）</label>
+                <button type="button" class="model-combo-meta-pill hidden" id="openaiAsrModelMeta" tabindex="-1"></button>
+              </div>
+              <div class="model-combo" id="comboOpenaiAsrModel" data-model-combo="asr_openai">
+                <input
+                  id="setOpenaiAsrModel"
+                  class="model-combo-input"
+                  type="text"
+                  placeholder="whisper-1"
+                  autocomplete="off"
+                  spellcheck="false"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-haspopup="listbox"
+                />
+                <div class="model-combo-actions">
+                  <button
+                    type="button"
+                    class="model-combo-btn model-combo-refresh"
+                    tabindex="-1"
+                    title="重新拉取可用模型列表"
+                    aria-label="重新拉取可用模型列表"
+                  >
+                    <span class="model-combo-refresh-ico" data-icon="refresh" data-icon-class="ico-xs"></span>
+                  </button>
+                  <span class="model-combo-sep" aria-hidden="true"></span>
+                  <button
+                    type="button"
+                    class="model-combo-btn model-combo-toggle"
+                    tabindex="-1"
+                    title="展开或收起模型列表"
+                    aria-label="展开模型列表"
+                  >
+                    <span class="model-combo-chevron" data-icon="chevronDown" data-icon-class="ico-sm"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="field full">
+              <div class="field-label-row">
+                <label class="field-label-left" for="setOpenaiAsrKey">API Key <em id="openaiAsrKeyStatus" class="status-tag"></em></label>
+                <button type="button" class="btn-link-micro hidden" id="clearOpenaiAsrKeyBtn" data-action="toggle-clear-openai-asr-key">清空已存 Key</button>
+              </div>
+              <input id="setOpenaiAsrKey" type="password" placeholder="地址不变时留空保留原 Key" autocomplete="off" />
+              <span class="field-hint" id="openaiAsrKeyHint">填写服务商 API Key；地址不变时留空保留原密钥，本机地址（localhost / 127.0.0.1）可留空。</span>
+            </div>
+            <label class="field full">
+              <span>转写提示词（Prompt，可选）</span>
+              <textarea id="setOpenaiAsrPrompt" rows="2" placeholder="例如：本次会议涉及 MeetNote、ScreenCaptureKit、硅基流动、张伟等术语与人名，请准确输出标点。"></textarea>
+              <span class="field-hint">用于人名、专有名词纠偏与标点风格引导（将作为 OpenAI <code>prompt</code> 字段发送）。</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Shared ASR Preferences (Applies to Both Engines) -->
+        <div class="asr-shared-section" id="asrSharedSection">
+          <div class="form-grid">
+            <div class="field full">
+              <span>
+                <span>识别语种偏好（多选）</span>
+                <em class="field-sub-note" id="asrLangHintNote">用于优化中英混说与方言/多语种识别</em>
+              </span>
+              <div class="lang-pills" id="setAsrLangHints" role="group" aria-label="识别语种偏好">
+                <button type="button" class="lang-pill is-active" data-action="toggle-lang-hint" data-scope="settings" data-lang="zh" aria-pressed="true">中文 (zh)</button>
+                <button type="button" class="lang-pill is-active" data-action="toggle-lang-hint" data-scope="settings" data-lang="en" aria-pressed="true">English (en)</button>
+                <button type="button" class="lang-pill" data-action="toggle-lang-hint" data-scope="settings" data-lang="yue" aria-pressed="false">粤语 (yue)</button>
+                <button type="button" class="lang-pill" data-action="toggle-lang-hint" data-scope="settings" data-lang="ja" aria-pressed="false">日语 (ja)</button>
+                <button type="button" class="lang-pill" data-action="toggle-lang-hint" data-scope="settings" data-lang="ko" aria-pressed="false">韩语 (ko)</button>
+              </div>
+            </div>
+            <label class="field">
+              <span>声轨分离策略</span>
+              <select id="setAsrTrackMode">
+                <option value="dual_track">双轨精准分离（推荐）</option>
+                <option value="mixed_single">单轨混音识别</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>我本人的默认称呼</span>
+              <input id="setMyName" type="text" placeholder="我" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Unified ASR Connectivity Test Bar -->
+        <div class="settings-test-bar settings-test-bar-asr">
+          <div class="settings-test-actions">
+            <button type="button" class="btn btn-sm btn-secondary" id="testAsrBtn" data-action="test-asr">
+              <span id="testAsrBtnIcon" data-icon="zap" data-icon-class="ico-xs"></span>
+              <span id="testAsrBtnLabel">测试 ASR 连接</span>
+            </button>
+            <span class="tiny tertiary">可直接验证当前表单未保存配置</span>
+          </div>
+          <div id="testAsrRes" class="asr-test-result hidden" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: LLM & Minutes -->
+      <div class="settings-pane hidden" data-settings-pane="llm">
+        <p class="field-hint">生成纪要时，逐字稿会发送至所选接口。云端调用可能收费。密钥以明文保存在本机，更换地址后请重新填写。</p>
+        <div class="form-grid">
+          <label class="field full">
+            <span class="field-label-left">
+              <span>硅基流动 / OpenAI 兼容 API Key</span>
+              <em id="llmKeyStatus" class="status-tag"></em>
+            </span>
+            <input id="setLlmKey" type="password" placeholder="地址不变时留空保留原 Key（本地模型可免填）" autocomplete="off" />
+          </label>
+          <label class="field full">
+            <span>接口地址（Base URL）</span>
+            <input id="setLlmBase" type="text" placeholder="https://api.siliconflow.cn/v1" />
+            <span class="field-hint">支持本机 Ollama（<code>http://127.0.0.1:11434/v1</code>）或 LM Studio（<code>http://127.0.0.1:1234/v1</code>）免填 Key 直连</span>
+          </label>
+          <div class="field">
+            <div class="field-label-row">
+              <label class="field-label-left" for="setLlmModel">模型名称</label>
+              <button type="button" class="model-combo-meta-pill hidden" id="llmModelMeta" tabindex="-1"></button>
+            </div>
+            <div class="model-combo" id="comboLlmModel" data-model-combo="llm">
+              <input
+                id="setLlmModel"
+                class="model-combo-input"
+                type="text"
+                placeholder="Qwen/Qwen3.5-27B"
+                autocomplete="off"
+                spellcheck="false"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-haspopup="listbox"
+              />
+              <div class="model-combo-actions">
+                <button
+                  type="button"
+                  class="model-combo-btn model-combo-refresh"
+                  tabindex="-1"
+                  title="重新拉取可用模型列表"
+                  aria-label="重新拉取可用模型列表"
+                >
+                  <span class="model-combo-refresh-ico" data-icon="refresh" data-icon-class="ico-xs"></span>
+                </button>
+                <span class="model-combo-sep" aria-hidden="true"></span>
+                <button
+                  type="button"
+                  class="model-combo-btn model-combo-toggle"
+                  tabindex="-1"
+                  title="展开或收起模型列表"
+                  aria-label="展开模型列表"
+                >
+                  <span class="model-combo-chevron" data-icon="chevronDown" data-icon-class="ico-sm"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <label class="field">
+            <span>默认会议纪要模板</span>
+            <select id="setMinutesTemplate">
+              <option value="standard">标准会议纪要</option>
+              <option value="tech_review">技术评审纪要</option>
+              <option value="weekly_sync">项目周会同步</option>
+              <option value="custom">自定义提示词</option>
+            </select>
+          </label>
+          <div class="field full custom-prompt-wrap" id="customPromptWrap" aria-hidden="true">
+            <div class="custom-prompt-inner">
+              <label class="field full">
+                <span>自定义纪要提示词（选择「自定义提示词」模板时生效）</span>
+                <textarea id="setCustomMinutesPrompt" rows="4" placeholder="例如：请按【会议背景】【核心结论】【分歧与风险】【下周行动项（含负责人与时间）】整理纪要，关键结论引用时间戳..."></textarea>
+              </label>
+            </div>
+          </div>
+          <label class="field-toggle">
+            <span class="field-toggle-text">
+              <span class="field-toggle-title">启用模型深度思考（enable_thinking）</span>
+              <span class="field-toggle-desc">关闭可显著缩短流式首字等待时间</span>
+            </span>
+            <input id="setLlmThinking" type="checkbox" />
+          </label>
+          <details class="settings-advanced" id="llmAdvancedDetails">
+            <summary>
+              <span class="settings-advanced-chevron" data-icon="chevronRight" data-icon-class="ico-xs"></span>
+              <span>高级生成参数（Temperature / Max Tokens）</span>
+            </summary>
+            <div class="form-grid settings-advanced-grid">
+              <label class="field">
+                <span>采样温度（Temperature，0.0–2.0）</span>
+                <input id="setLlmTemperature" type="number" min="0" max="2" step="0.05" placeholder="0.3" />
+              </label>
+              <label class="field">
+                <span>最大输出长度（Max Tokens，256–32768）</span>
+                <input id="setLlmMaxTokens" type="number" min="256" max="32768" step="256" placeholder="4096" />
+              </label>
+            </div>
+          </details>
+        </div>
+        <div class="settings-test-bar settings-test-bar-asr">
+          <div class="settings-test-actions">
+            <button type="button" class="btn btn-sm btn-secondary" id="testLlmBtn" data-action="test-llm">
+              <span id="testLlmBtnIcon" data-icon="zap" data-icon-class="ico-xs"></span>
+              <span id="testLlmBtnLabel">测试大模型连接</span>
+            </button>
+            <span class="tiny tertiary">可直接验证当前表单未保存配置</span>
+          </div>
+          <div id="testLlmRes" class="asr-test-result hidden" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Capture & Auto-Record -->
+      <div class="settings-pane hidden" data-settings-pane="capture">
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span class="settings-section-title">
+              <span data-icon="mic" data-icon-class="ico-xs"></span>
+              <span>音频采集与会前试音</span>
+            </span>
+          </div>
+          <div class="form-grid">
+            <div class="field-toggle-pair">
+              <label class="field-toggle field-toggle-compact">
+                <span class="field-toggle-text">
+                  <span class="field-toggle-title">采集本机麦克风</span>
+                  <span class="field-toggle-desc">独立记录你的发言音轨</span>
+                </span>
+                <input id="setCaptureMic" type="checkbox" checked />
+              </label>
+              <label class="field-toggle field-toggle-compact">
+                <span class="field-toggle-text">
+                  <span class="field-toggle-title">采集系统/会议声音</span>
+                  <span class="field-toggle-desc">独立记录远端与会者声音</span>
+                </span>
+                <input id="setCaptureSystemAudio" type="checkbox" checked />
+              </label>
+            </div>
+            <div class="field full mic-device-card">
+              <div class="mic-device-head">
+                <span>录制麦克风设备与会前试音</span>
+                <span class="tiny tertiary" id="micTestDeviceHint">待机零 CPU 占用</span>
+              </div>
+              <div class="mic-device-row">
+                <select id="setMicDeviceUid" aria-label="录制麦克风设备">
+                  <option value="">跟随系统默认</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-secondary mic-test-btn" id="micTestBtn" data-action="toggle-mic-test">
+                  <span id="micTestBtnIcon" data-icon="volume" data-icon-class="ico-xs"></span>
+                  <span id="micTestBtnLabel">试音 15 秒</span>
+                </button>
+              </div>
+              <div class="mic-test-meter-wrap" id="micTestWrap">
+                <canvas class="mic-test-canvas" id="micTestCanvas" width="440" height="36"></canvas>
+                <span class="mic-test-readout mono" id="micTestReadout">未开始</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span class="settings-section-title">
+              <span data-icon="zap" data-icon-class="ico-xs"></span>
+              <span>自动开录与断线续场</span>
+            </span>
+          </div>
+          <div class="form-grid">
+            <label class="field full">
+              <span>腾讯会议默认画面追踪策略（开录 / 自动开录即刻生效）</span>
+              <select id="setTencentVideoSourceMode">
+                <option value="auto">自动追踪（默认：会议室窗口与本机自共享自动切换）</option>
+                <option value="meeting_window">始终仅录会议室（切桌面或本机共享均不切全屏）</option>
+              </select>
+              <span class="field-hint">录制中仍可随时在菜单栏弹窗或顶部录制横幅一键热切为「自动追踪 / 仅会议室 / 切录全屏」。</span>
+            </label>
+            <label class="field-toggle">
+              <span class="field-toggle-text">
+                <span class="field-toggle-title">腾讯会议入会时自动开始录制</span>
+                <span class="field-toggle-desc">启用后，检测到通话就会录制。请事先获得参会人同意。</span>
+              </span>
+              <input id="setAutoRecordTencent" type="checkbox" />
+            </label>
+            <label class="field-toggle">
+              <span class="field-toggle-text">
+                <span class="field-toggle-title">离开腾讯会议时自动停止录制并生成纪要</span>
+                <span class="field-toggle-desc">通话音频持续静默达到阈值后自动封存并启动流水线</span>
+              </span>
+              <input id="setAutoStopOnLeave" type="checkbox" />
+            </label>
+            <label class="field">
+              <span>入会延迟自动开录（秒）</span>
+              <input id="setAutoRecordDelay" type="number" min="1" max="60" value="3" />
+            </label>
+            <label class="field">
+              <span>离会静默自动停录（秒）</span>
+              <input id="setAutoStopDelay" type="number" min="5" max="180" value="15" />
+            </label>
+            <label class="field-toggle">
+              <span class="field-toggle-text">
+                <span class="field-toggle-title">40 分钟断开自动续场等待</span>
+                <span class="field-toggle-desc">停录后先保留缓冲窗口，重连腾讯会议将自动无缝续接为同一场会议</span>
+              </span>
+              <input id="setRejoinGraceEnabled" type="checkbox" checked />
+            </label>
+            <label class="field">
+              <span>续场缓冲等待（秒）</span>
+              <input id="setRejoinGraceSeconds" type="number" min="30" max="900" value="180" />
+            </label>
+            <label class="field">
+              <span>同会议自动续接窗口（分钟）</span>
+              <input id="setRejoinAutoMergeWindow" type="number" min="1" max="60" value="15" />
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span class="settings-section-title">
+              <span data-icon="video" data-icon-class="ico-xs"></span>
+              <span>画质参数与后台归档</span>
+            </span>
+          </div>
+          <div class="form-grid">
+            <label class="field full">
+              <span>后台视频归档预设</span>
+              <select id="setCompressionPreset">
+                <option value="av1_ultra">AV1-SCM 极致清晰省空间（推荐）</option>
+                <option value="hevc_balanced">H.265 通用极小（全平台兼容）</option>
+                <option value="hevc_fast">仅快速封装（零额外压缩等待）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>录制帧率</span>
+              <select id="setFps">
+                <option value="3">3 fps（纯 PPT 极省）</option>
+                <option value="5">5 fps（推荐平衡）</option>
+                <option value="10">10 fps（频繁演示/滚动）</option>
+                <option value="15">15 fps（高流畅度）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>最大分辨率上限</span>
+              <select id="setMaxRes">
+                <option value="1920x1080">1080p（1920×1080 推荐）</option>
+                <option value="1600x900">900p（1600×900）</option>
+                <option value="1280x720">720p（1280×720）</option>
+                <option value="2560x1440">1440p（超清代码评审）</option>
+              </select>
+            </label>
+            <label class="field-toggle">
+              <span class="field-toggle-text">
+                <span class="field-toggle-title">后台归档校验通过后自动清理原始大文件</span>
+                <span class="field-toggle-desc">删除后无法从压缩文件恢复原始画质</span>
+              </span>
+              <input id="setDeleteRaw" type="checkbox" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Export & Appearance -->
+      <div class="settings-pane hidden" data-settings-pane="export">
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span class="settings-section-title">
+              <span data-icon="sun" data-icon-class="ico-xs"></span>
+              <span>界面外观</span>
+            </span>
+          </div>
+          <div class="form-grid">
+            <label class="field full">
+              <span>外观主题偏好</span>
+              <select id="setThemePref">
+                <option value="system" id="setThemeSystemOpt">跟随 macOS 系统外观（推荐）</option>
+                <option value="light">浅色 · 温润瓷白</option>
+                <option value="dark">暗色 · 石墨玻璃态</option>
+              </select>
+              <span class="field-hint">浅色「温润瓷白」与暗色「石墨玻璃态」切换后即时生效，并同步记忆到工作台配置。</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span class="settings-section-title">
+              <span data-icon="folder" data-icon-class="ico-xs"></span>
+              <span>Markdown 知识库导出</span>
+            </span>
+          </div>
+          <div class="form-grid">
+            <label class="field full">
+              <span>Markdown 导出目录绝对路径（例如 Obsidian 会议目录）</span>
+              <input id="setExportDir" type="text" placeholder="/Users/你的用户名/Documents/Obsidian/Meetings" />
+              <span class="field-hint">留空时仅在本地会议目录保存；填入目标路径后支持一键或自动归档合并 Markdown 文件。</span>
+            </label>
+            <label class="field-toggle">
+              <span class="field-toggle-text">
+                <span class="field-toggle-title">纪要生成后自动导出合并 Markdown</span>
+                <span class="field-toggle-desc">包含 YAML 元信息、纪要、待办、书签与完整逐字稿</span>
+              </span>
+              <input id="setAutoExport" type="checkbox" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 5: Storage & System Diagnostics -->
+      <div class="settings-pane hidden" data-settings-pane="storage">
+        <div class="diag-section">
+          <div class="diag-section-head">
+            <span class="diag-section-title">
+              <span data-icon="hardDrive" data-icon-class="ico-xs"></span>
+              <span>存储占用与一键瘦身</span>
+            </span>
+            <button type="button" class="btn-micro" data-action="refresh-diagnostics">
+              <span data-icon="refresh" data-icon-class="ico-xs"></span>
+              <span>刷新数据</span>
+            </button>
+          </div>
+          <div class="diag-stat-grid">
+            <div class="diag-stat-card">
+              <span class="diag-stat-label">会议总占用</span>
+              <strong class="diag-stat-val tabular" id="diagTotalBytes">--</strong>
+            </div>
+            <div class="diag-stat-card">
+              <span class="diag-stat-label">磁盘剩余空间</span>
+              <strong class="diag-stat-val tabular" id="diagFreeBytes">--</strong>
+            </div>
+            <div class="diag-stat-card">
+              <span class="diag-stat-label">已存会议数</span>
+              <strong class="diag-stat-val tabular" id="diagMeetingCount">--</strong>
+            </div>
+          </div>
+          <div class="diag-storage-list" id="diagStorageList">
+            <div class="tiny tertiary">正在读取存储明细...</div>
+          </div>
+        </div>
+
+        <div class="diag-section">
+          <div class="diag-section-head">
+            <span class="diag-section-title">
+              <span data-icon="activity" data-icon-class="ico-xs"></span>
+              <span>系统环境健康检查</span>
+            </span>
+            <span class="meta-chip is-accent mono" id="diagVersionChip">v2.3.0</span>
+          </div>
+          <div class="diag-health-grid" id="diagHealthGrid">
+            <div class="tiny tertiary">正在检查环境...</div>
+          </div>
+        </div>
+
+        <div class="diag-section">
+          <div class="diag-section-head">
+            <span class="diag-section-title">
+              <span data-icon="terminal" data-icon-class="ico-xs"></span>
+              <span>最近运行日志</span>
+              <span class="tiny tertiary mono" id="diagLogSize"></span>
+            </span>
+            <div class="diag-log-actions">
+              <button type="button" class="btn-micro" data-action="refresh-logs">
+                <span data-icon="refresh" data-icon-class="ico-xs"></span>
+                <span>刷新</span>
+              </button>
+              <button type="button" class="btn-micro" data-action="download-logs">
+                <span data-icon="download" data-icon-class="ico-xs"></span>
+                <span>下载日志</span>
+              </button>
+            </div>
+          </div>
+          <pre class="diag-log-pre" id="diagLogsPre">点击刷新查看最近运行日志...</pre>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot" id="settingsModalFoot">
+      <button type="button" class="btn btn-secondary" data-action="close-dialog" data-target="settingsDialog">取消</button>
+      <button type="button" class="btn btn-primary" id="saveSettingsBtn" data-action="save-settings">保存设置</button>
+    </div>
+    <div id="modelComboPopover" class="model-combo-popover hidden" role="listbox" aria-label="可用模型列表"></div>
+  </dialog>
+
+  <!-- Native <dialog> 3: Permissions Helper -->
+  <dialog id="permDialog" class="modal-dialog dialog-sm dialog-perm">
+    <div class="modal-head">
+      <h3 class="modal-title-with-ico">
+        <span data-icon="shield" data-icon-class="ico-sm"></span>
+        <span id="permDialogTitle">macOS 录屏与麦克风权限引导</span>
+      </h3>
+      <button type="button" class="icon-btn" data-action="close-dialog" data-target="permDialog" aria-label="关闭">
+        <span data-icon="x" data-icon-class="ico-sm"></span>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="muted small modal-lead" id="permDialogLead">一次性授权后，使用固定本机证书签名的 MeetNote 将持久保留权限，无需重复弹窗。</p>
+      <div class="perm-list" id="permDetailList"></div>
+      <div class="perm-guide-tip" id="permMacGuideTip">
+        <span class="perm-guide-tip-ico" data-icon="pin" data-icon-class="ico-sm"></span>
+        <div class="perm-guide-tip-body">
+          <div class="perm-guide-tip-title">置顶拖拽引导</div>
+          <div class="perm-guide-tip-desc">点击下方「打开系统录屏设置」后，会同时弹出<strong>置顶可拖拽引导浮窗</strong>，可直接把浮窗中的 <strong>MeetNote</strong> 图标拖进系统设置列表完成授权。</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-sm btn-secondary" id="permOpenScreenBtn" data-action="open-sys-perm" data-kind="screen" title="打开 macOS 录屏与系统录音设置，并同时弹出置顶可拖拽引导浮窗">打开系统录屏设置</button>
+      <button type="button" class="btn btn-sm btn-secondary" id="permOpenMicBtn" data-action="open-sys-perm" data-kind="mic">打开麦克风设置</button>
+      <button type="button" class="btn btn-sm btn-primary" data-action="request-perms">重新检测</button>
+    </div>
+  </dialog>
+
+  <!-- Native <dialog> 4: Clean Confirm Replacement (Zero window.confirm) -->
+  <dialog id="confirmDialog" class="modal-dialog dialog-sm">
+    <div class="modal-head">
+      <h3 id="confirmTitle">确认操作</h3>
+      <button type="button" class="icon-btn" data-action="close-dialog" data-target="confirmDialog" aria-label="关闭">
+        <span data-icon="x" data-icon-class="ico-sm"></span>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmBody" class="muted modal-lead"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-secondary" data-action="close-dialog" data-target="confirmDialog">取消</button>
+      <button type="button" class="btn btn-danger" id="confirmOkBtn" data-action="confirm-ok">确认</button>
+    </div>
+  </dialog>
+
+  <!-- Native <dialog> 5: Merge Multiple Meetings Confirmation -->
+  <dialog id="mergeDialog" class="modal-dialog dialog-merge">
+    <div class="modal-head">
+      <h3 class="modal-title-with-ico">
+        <span data-icon="merge" data-icon-class="ico-sm"></span>
+        <span>合并为同一场会议</span>
+      </h3>
+      <button type="button" class="icon-btn" data-action="close-dialog" data-target="mergeDialog" aria-label="关闭">
+        <span data-icon="x" data-icon-class="ico-sm"></span>
+      </button>
+    </div>
+    <div class="modal-body merge-modal-body">
+      <div class="merge-summary-bar">
+        <span class="small muted" id="mergeSummaryLabel">按时间顺序合并 0 场会议</span>
+        <span class="meta-chip is-accent tabular" id="mergeTotalDuration">预计总时长 00:00</span>
+      </div>
+      <div class="merge-preview-list" id="mergeMeetingList"></div>
+      <div class="form-grid merge-form-grid">
+        <label class="field full">
+          <span>合并后的新标题</span>
+          <input id="mergeTitleInput" type="text" placeholder="输入合并后的会议标题..." autocomplete="off" />
+        </label>
+        <label class="field-toggle">
+          <span class="field-toggle-text">
+            <span class="field-toggle-title">统一重新转写以保持说话人编号一致（推荐）</span>
+            <span class="field-toggle-desc">关闭则零转写费直接拼接逐字稿，并重新生成一份完整纪要</span>
+          </span>
+          <input id="mergeRetranscribe" type="checkbox" checked />
+        </label>
+        <label class="field-toggle">
+          <span class="field-toggle-text">
+            <span class="field-toggle-title">合并完成后自动清理原分段记录</span>
+            <span class="field-toggle-desc">合并落库后自动清理已合并的源会议条目，保持列表整洁</span>
+          </span>
+          <input id="mergeDeleteSources" type="checkbox" checked />
+        </label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-secondary" data-action="close-dialog" data-target="mergeDialog">取消</button>
+      <button type="button" class="btn btn-primary" id="confirmMergeBtn" data-action="submit-merge">
+        <span data-icon="merge" data-icon-class="ico-xs"></span>
+        <span>确认合并</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Native <dialog> 6: Batch / Parameterized Media Import Confirmation -->
+  <dialog id="importDialog" class="modal-dialog dialog-import">
+    <div class="modal-head">
+      <h3 class="modal-title-with-ico">
+        <span data-icon="upload" data-icon-class="ico-sm"></span>
+        <span>导入音视频文件</span>
+      </h3>
+      <button type="button" class="icon-btn" data-action="close-dialog" data-target="importDialog" aria-label="关闭">
+        <span data-icon="x" data-icon-class="ico-sm"></span>
+      </button>
+    </div>
+    <div class="modal-body merge-modal-body">
+      <div class="merge-summary-bar">
+        <span class="small muted" id="importSummaryLabel">已选 0 个文件</span>
+        <div class="import-summary-right">
+          <button type="button" class="meta-chip import-asr-chip hidden" id="importAsrSummary" data-action="open-settings-from-import" title="点击修改当前语音识别 (ASR) 引擎配置"></button>
+          <span class="meta-chip tabular" id="importTotalSize">0 B</span>
+        </div>
+      </div>
+      <div class="merge-preview-list" id="importFileList"></div>
+      <div class="form-grid">
+        <label class="field full">
+          <span>自定义会议标题（可选，批量导入时留空自动使用各文件名）</span>
+          <input id="importTitleInput" type="text" placeholder="留空自动使用文件名" autocomplete="off" />
+        </label>
+        <div class="field full">
+          <span>识别语种提示</span>
+          <div class="lang-pills" id="importLangHints" role="group" aria-label="导入识别语种">
+            <button type="button" class="lang-pill is-active" data-action="toggle-lang-hint" data-scope="import" data-lang="zh" aria-pressed="true">中文</button>
+            <button type="button" class="lang-pill is-active" data-action="toggle-lang-hint" data-scope="import" data-lang="en" aria-pressed="true">English</button>
+            <button type="button" class="lang-pill" data-action="toggle-lang-hint" data-scope="import" data-lang="yue" aria-pressed="false">粤语</button>
+            <button type="button" class="lang-pill" data-action="toggle-lang-hint" data-scope="import" data-lang="ja" aria-pressed="false">日语</button>
+            <button type="button" class="lang-pill" data-action="toggle-lang-hint" data-scope="import" data-lang="ko" aria-pressed="false">韩语</button>
+          </div>
+        </div>
+        <label class="field">
+          <span>预期发言人数（可选）</span>
+          <input id="importSpeakerHint" type="number" min="2" max="50" placeholder="自动识别" />
+        </label>
+        <label class="field">
+          <span>纪要模板</span>
+          <select id="importTemplateSelect">
+            <option value="standard">标准会议纪要</option>
+            <option value="tech_review">技术评审纪要</option>
+            <option value="weekly_sync">项目周会同步</option>
+            <option value="custom">自定义提示词</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-secondary" data-action="close-dialog" data-target="importDialog">取消</button>
+      <button type="button" class="btn btn-primary" id="confirmImportBtn" data-action="submit-import">
+        <span data-icon="upload" data-icon-class="ico-xs"></span>
+        <span>开始导入</span>
+      </button>
+    </div>
+  </dialog>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
