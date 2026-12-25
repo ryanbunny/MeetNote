@@ -2,24 +2,40 @@
 
 [简体中文](README.md) · **English**
 
-MeetNote records meetings on macOS and Windows. Capture Tencent Meeting, a window, or your screen, or import a recording you already have. In the browser dashboard, click a transcript timestamp to replay what was said, review action items, and export meeting notes.
+**MeetNote turns meeting recordings into searchable transcripts, timestamped notes, and action items.** Record Tencent Meeting, a window, or your screen on macOS or Windows, or import an existing audio or video file. Click a timestamp in the notes to hear exactly what someone said before you assign a task or share a decision.
 
-The app interface is in Simplified Chinese. This guide includes the Chinese labels you’ll see on screen.
+[Download for Mac](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-macOS-arm64.dmg) · [Download for Windows](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-Windows-x64-Setup.exe) · [Installation](#installation) · [Run from source](#run-from-source)
 
-## Download and install
+The Mac build requires Apple silicon and macOS 15 or later. It has not been notarized by Apple. The Windows x64 build is experimental. Both include Python and FFmpeg. You provide the local or cloud services for transcription and notes. The interface is in Simplified Chinese.
 
-The desktop packages include Python and FFmpeg. Choose your platform below. GitHub’s **Source code** archives are for developers.
+![MeetNote dashboard with meeting history, a three-speaker timeline, action items, meeting notes and a synchronized transcript.](docs/screenshots/meeting-review.png)
 
-| Platform | Latest download | Getting started |
-| --- | --- | --- |
-| Mac with Apple silicon (M series), macOS 15 or later | [Mac (.dmg)](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-macOS-arm64.dmg) | Follow the steps below. Click the waveform icon in the menu bar and choose 工作台 (Dashboard). |
-| Windows 10 or 11, x64 (experimental) | [Windows (.exe)](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-Windows-x64-Setup.exe) | Run the installer, then launch MeetNote. The dashboard opens in your browser. Double-click the system tray icon to reopen it. |
+*Both screenshots show the actual dashboard with fictional meeting data. Selecting 00:54 in the notes moves the player and highlights the matching discussion about offline maps in the transcript.*
 
-[Release notes, test coverage, and SHA-256 checksums](https://github.com/ryanbunny/MeetNote/releases/latest) · [Privacy details in Chinese](PRIVACY.md)
+## From recording to follow-up
+
+| When | What you can do |
+| --- | --- |
+| Before a meeting | Select a microphone and run a 15-second sound check. Record your microphone and meeting audio on separate tracks. |
+| During a call | Pause and resume recording. Press `M` to flag a decision, task, or question. Rejoin a disconnected Tencent Meeting within the grace period, or merge recordings manually. |
+| Checking a quote | Filter the transcript by speaker, replay a passage, correct text, or merge duplicate speakers. Speaker identification depends on audio quality and the transcription provider. |
+| Assigning tasks | Generate general notes, a technical review, or a weekly update. You can also supply a custom prompt. Edit task owners and due dates, then check off completed items. |
+| Sharing notes | Copy plain or rich text. Export Word, PDF, Markdown, SRT/VTT subtitles, or M4A audio. Save the notes and transcript together in an Obsidian folder. |
+| Managing recordings | Tag, pin, or archive meetings. Compress video in the background, or back up your recordings before using the storage-saving option to delete video and keep audio and text. |
+
+## Search across meetings
+
+Can’t remember which meeting covered offline maps? Press `⌘K` on a Mac or `Ctrl+K` on Windows. Here, a search for 离线地图 (offline maps) finds notes from a planning session, a route walk-through, and a task from a launch review. Select a timestamped quote to jump to the recording.
+
+![Search results for offline maps across meetings, with matching transcript passages, notes, and action items highlighted.](docs/screenshots/meeting-search.png)
+
+## Installation
+
+Use the download links above for the desktop apps. GitHub’s **Source code** archives are for developers. [Release notes and checksums](https://github.com/ryanbunny/MeetNote/releases/latest) · [Privacy details in Chinese](PRIVACY.md)
 
 ### Opening MeetNote on a Mac for the first time
 
-Version 1.0.0 has an ad hoc signature and has not been notarized by Apple. Open the disk image, drag MeetNote to **Applications**, then double-click it there.
+Version 1.0.0 has an ad hoc signature and has not been notarized by Apple. Open the disk image, drag MeetNote to **Applications**, then double-click it there. Click the waveform icon in the menu bar and choose 工作台 (Dashboard).
 
 - **If macOS can’t verify the developer or check the app for malware**, proceed only if you trust the source and have verified the download. Open **System Settings → Privacy & Security** and scroll to **Security**. If **Open Anyway** appears, click it and confirm. This exception applies only to this app.
 - **If macOS says the app is damaged or will damage your computer, or if the checksum differs**, stop. Don’t force the app to open. Download a fresh copy from the official release page and check it again. If the warning persists, report your macOS version and the exact message. Omit private meeting content.
@@ -38,7 +54,9 @@ Compare all 64 hexadecimal characters with the DMG entry in `SHA256SUMS.txt` on 
 
 </details>
 
-**Windows users** should be aware that v1.0.0 lacks a publisher signature and has not yet been tested on a Windows machine. Leave system protections enabled if you see a warning.
+### Windows 10 or 11, x64 (experimental)
+
+Run the EXE installer, then launch MeetNote. The dashboard opens in your browser. Double-click the system tray icon to reopen it. Version 1.0.0 lacks a publisher signature and has not yet been tested on a Windows machine. Leave system protections enabled if you see a warning.
 
 ## Your first meeting
 
@@ -103,6 +121,17 @@ Keep the repository layout intact. If cross-compiling, copy the executable to th
 uv sync --locked
 uv run --locked .\native-win\target\x86_64-pc-windows-gnu\release\MeetNote.exe
 ```
+
+### Building the app versus packaging a release
+
+**The repository builds the desktop programs. It does not yet include an end-to-end installer build script.** The commands above use your current branch. To check out the first public release, run `git switch --detach v1.0.0` after cloning and before installing dependencies.
+
+| Platform | Output from the commands above | Additional packaging steps for v1.0.0 |
+| --- | --- | --- |
+| macOS | `native/dist/MeetNote.app` uses the repository and its `.venv` during development. | Bundle the backend, web assets, a standalone Python 3.12 environment, FFmpeg, ffprobe, and licenses. Enable standalone mode, sign the app, and create the DMG with `hdiutil`. |
+| Windows | `native-win/target/x86_64-pc-windows-gnu/release/MeetNote.exe` runs the tray app and capture engine. | Stage the backend, web assets, embedded Windows Python 3.12 and dependencies, media tools, and licenses. Build the installer with NSIS. |
+
+To rebuild the media tools, extract the [v1.0.0 media source archive](https://github.com/ryanbunny/MeetNote/releases/download/v1.0.0/MeetNote-media-sources.tar) to a path without spaces on an Apple silicon Mac. Set up the toolchain described in `sources/README.txt`. In `sources/`, run `shasum -a 256 -c SHA256SUMS.txt`, then choose `bash build-media.sh mac` or `bash build-media.sh win` for your target platform. This builds only FFmpeg and ffprobe. It does not produce a MeetNote installer.
 
 ## Development and feedback
 

@@ -2,22 +2,40 @@
 
 **简体中文** · [English](README.en.md)
 
-MeetNote 是一款桌面会议录制与纪要工具。可以从腾讯会议、指定窗口或屏幕录制，也可以导入已有音视频。录制结束后，在浏览器中查看逐字稿、点击时间戳回放原话、整理待办并导出纪要。
+**MeetNote 可以录下会议，把讨论整理成带时间戳的逐字稿、纪要和待办。** 在 Mac 或 Windows 上录制腾讯会议、指定窗口或整个屏幕，也可以导入已有的录音和视频。会后在浏览器里点击纪要中的时间戳，就能回到当时的录音，核对谁说了什么、谁负责下一步。
 
-## 下载安装
+[下载 Mac 版](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-macOS-arm64.dmg) · [下载 Windows 版](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-Windows-x64-Setup.exe) · [安装与首次打开](#安装与首次打开) · [从源码运行](#从源码运行)
 
-安装包已包含 Python 和 FFmpeg，无需编译。请按系统选择下表中的文件，GitHub 自动生成的 **Source code** 仅供开发者使用。
+Mac 版适用于 Apple 芯片和 macOS 15 及以上，未经 Apple 公证。Windows x64 版为实验版。两个安装包均内置 Python 和 FFmpeg，自动转写和纪要需要自行配置云端或本机模型。
 
-| 系统 | 下载最新版 | 安装与启动 |
-| --- | --- | --- |
-| Mac · Apple 芯片（M 系列），macOS 15 及以上 | [下载 Mac 版 .dmg](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-macOS-arm64.dmg) | 按下方说明安装。启动后，点击菜单栏声波图标进入「工作台」。 |
-| Windows 10 / 11 · x64（实验性） | [下载 Windows 版 .exe](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-Windows-x64-Setup.exe) | 双击安装程序，按向导安装。启动后会打开浏览器工作台，托盘图标可再次打开它。 |
+![MeetNote 工作台。左侧列出历史会议，中间显示三位发言人的时间轴，下方并排显示纪要、待办和逐字稿。](docs/screenshots/meeting-review.png)
 
-[版本说明、测试范围与 SHA-256 校验值](https://github.com/ryanbunny/MeetNote/releases/latest) · [数据与隐私](PRIVACY.md)
+*两张截图均来自实际工作台，使用虚构会议和模拟数据。图中点击纪要里的 00:54 后，播放器和右侧逐字稿一起定位到讨论离线地图的那句话。*
+
+## 从会议录制到跟进待办
+
+| 使用场景 | MeetNote 可以做什么 |
+| --- | --- |
+| 会前确认收音 | 选择麦克风，试音 15 秒。分别采集麦克风和会议声音，便于区分自己和其他参会人的发言。 |
+| 会中记录重点 | 暂停和继续录制，按 `M` 标记重点、待办或疑问。腾讯会议断线后可在等待期内续接，也能手动合并多段记录。 |
+| 会后核对原话 | 按发言人筛选逐字稿，点击时间戳回放，修改识别错误或合并重复的发言人。分人效果取决于识别服务和音质。 |
+| 整理结论和分工 | 选择标准纪要、技术评审、项目周会或自定义模板。逐条核对待办，修改负责人和截止日期，完成后勾选。 |
+| 分享和归档 | 复制纯文本或富文本，导出 Word、PDF、Markdown、SRT/VTT 字幕或 M4A 音频。可将纪要与逐字稿合并保存到 Obsidian 目录。 |
+| 管理历史会议 | 用标签、置顶和归档整理会议。支持后台压缩录屏，也可在确认备份后用「瘦身」删除视频、保留音频和文字。 |
+
+## 跨会议查找原话
+
+记得讨论过「离线地图」，却忘了是哪场会？按 `⌘K`（Mac）或 `Ctrl+K`（Windows）搜索。下图中，同一个词命中了路线选题会的纪要、试走复盘和首发评审的待办。点击带时间的原话结果，就能跳回对应片段。
+
+![搜索离线地图，结果列出多场会议的重点、原话、待办和纪要，并高亮关键词。](docs/screenshots/meeting-search.png)
+
+## 安装与首次打开
+
+GitHub 自动生成的 **Source code** 是源码。直接使用请选择上方对应平台的安装包。[版本说明与校验值](https://github.com/ryanbunny/MeetNote/releases/latest) · [数据与隐私](PRIVACY.md)
 
 ### Mac 首次打开
 
-v1.0.0 仅使用本地签名，未经 Apple 公证。请从上表下载，打开磁盘映像，将 MeetNote 拖入「应用程序」，再从那里双击启动。
+v1.0.0 仅使用本地签名，未经 Apple 公证。打开下载的 DMG，把 MeetNote 拖入「应用程序」，再从那里双击启动。点击顶部菜单栏的声波图标，选择「工作台」。
 
 - **提示无法验证开发者或无法检查恶意软件**。仅在信任来源并确认文件未被篡改后，打开「系统设置 → 隐私与安全性」，向下滚动到「安全性」。如果出现「仍要打开」，点按并确认。这个例外仅适用于该应用。
 - **提示已损坏、将损坏电脑，或校验值不符**。请停止安装，不要强行打开。重新从官方发布页下载并核对文件。若警告仍在，请报告系统版本和完整提示，勿附真实会议内容。
@@ -36,7 +54,9 @@ shasum -a 256 ~/Downloads/MeetNote-macOS-arm64.dmg
 
 </details>
 
-**Windows 用户请注意**，v1.0.0 没有发布者签名，尚未在 Windows 真机上验证。遇到安全警告请勿关闭系统防护。
+### Windows 10 / 11 x64（实验性）
+
+双击 EXE 按向导安装。启动后浏览器会打开工作台，双击系统托盘图标可以再次打开。v1.0.0 没有发布者签名，尚未在 Windows 真机上验证。遇到安全警告请勿关闭系统防护。
 
 ## 第一次使用
 
@@ -53,7 +73,7 @@ shasum -a 256 ~/Downloads/MeetNote-macOS-arm64.dmg
 
 请确认两个服务自身都没有外发数据。更换接口地址时需重新填写对应密钥。校对发言人、结论和待办后可导出 Word、Markdown、字幕等内容。PDF 导出需要本机兼容的 Chromium 浏览器。
 
-## 从源码运行（开发者）
+## 从源码运行
 
 需要 Python 3.11 及以上版本、[uv](https://docs.astral.sh/uv/)、[FFmpeg 和 ffprobe](https://ffmpeg.org/download.html)。将工具加入 PATH，建议使用支持 libx264、libx265 和 libsvtav1 的 FFmpeg 构建。
 
@@ -100,6 +120,17 @@ cd ..
 uv sync --locked
 uv run --locked .\native-win\target\x86_64-pc-windows-gnu\release\MeetNote.exe
 ```
+
+### 源码编译和制作安装包有什么区别？
+
+**仓库能编译桌面主程序，暂未提供完整安装包的一键构建脚本。** 上面的命令默认使用当前分支。若要查看首个发行版的源码，可在克隆后、安装依赖前运行 `git switch --detach v1.0.0`。
+
+| 平台 | 按上文编译得到的文件 | v1.0.0 安装包还包含哪些步骤 |
+| --- | --- | --- |
+| macOS | `native/dist/MeetNote.app`，开发时依赖仓库和 `.venv` | 将后端、网页资源、独立 Python 3.12 环境、FFmpeg、ffprobe 和许可文件放入应用包，启用独立运行模式，签名后用 `hdiutil` 制作 DMG。 |
+| Windows | `native-win/target/x86_64-pc-windows-gnu/release/MeetNote.exe`，用于启动托盘和录制 | 配齐后端、网页资源、Windows 嵌入式 Python 3.12 及依赖、媒体工具和许可文件，再由 NSIS 生成安装向导。 |
+
+如果只想自行构建媒体工具，下载 [v1.0.0 媒体工具源码](https://github.com/ryanbunny/MeetNote/releases/download/v1.0.0/MeetNote-media-sources.tar)，解压到不带空格的路径。在 Apple 芯片 Mac 上按 `sources/README.txt` 准备工具链，进入 `sources/` 目录，运行 `shasum -a 256 -c SHA256SUMS.txt` 验证源码。按目标平台选择 `bash build-media.sh mac` 或 `bash build-media.sh win`。脚本只构建 FFmpeg 和 ffprobe，不会生成 MeetNote 安装包。
 
 ## 开发与反馈
 
