@@ -20,7 +20,7 @@
 
 ## 保存和删除
 
-- 源码运行默认使用项目下的 `data/`，Windows 托盘程序默认使用 `%LOCALAPPDATA%\MeetNote\data`。后端单独运行时可通过 `MEETNOTE_DATA_DIR` 指定目录。
+- Mac 安装版默认使用 `~/Library/Application Support/MeetNote/data`，Mac 源码版默认使用项目下的 `data/`，Windows 托盘程序默认使用 `%LOCALAPPDATA%\MeetNote\data`。后端单独运行时可通过 `MEETNOTE_DATA_DIR` 指定目录。
 - `config.json` 中的密钥以明文保存。配置备份可能也含密钥。请限制目录访问权限，避免将工作区放进共享或自动同步目录。
 - 会议媒体位于 `meetings/`，数据库和索引位于 `meetnote.db` 及其伴随文件。日志、导入副本、处理任务记录和备份也可能含敏感信息。请自行设置定期清理安排。
 - 可在工作台删除会议。该操作会尝试删除本机会议目录与数据库记录，不保证安全擦除。清理所有本机记录时，先退出应用、确认数据目录并备份需要保留的文件，再删除该目录。另行清理导出的文件、剪贴板、备份及服务商留存数据。仅移除应用不会清理所有数据。

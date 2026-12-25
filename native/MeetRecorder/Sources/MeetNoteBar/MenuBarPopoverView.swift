@@ -81,7 +81,7 @@ struct MenuBarPopoverView: View {
             Text("MeetNote")
                 .font(.system(size: 14, weight: .semibold))
 
-            Text("v2.3.0")
+            Text("v1.0.0")
                 .font(.system(size: 10, weight: .medium, design: .rounded))
                 .foregroundStyle(.tertiary)
 

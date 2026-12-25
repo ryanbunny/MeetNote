@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub const APP_VERSION: &str = "2.3.0";
+pub const APP_VERSION: &str = "1.0.0";
 pub const SERVICE_NAME: &str = "MeetNoteWin";
 pub const MIN_START_DISK_SPACE_BYTES: u64 = 500 * 1024 * 1024; // 500 MB
 pub const LOW_DISK_WARNING_BYTES: u64 = 2 * 1024 * 1024 * 1024; // 2 GB

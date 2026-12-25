@@ -121,7 +121,7 @@ final class AppBarState: ObservableObject {
     @Published var activeMicName: String? = nil
     @Published var lowDiskWarning: Bool = false
 
-    // Pre-meeting mic test & selectable capture targets (v2.3)
+    // Pre-meeting mic test & selectable capture targets
     @Published var audioInputs: [AudioInputDeviceInfo] = []
     @Published var selectedMicUid: String = "" // "" means follow macOS default input
     @Published var displays: [DisplayInfo] = []

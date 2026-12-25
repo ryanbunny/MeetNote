@@ -1,13 +1,21 @@
 # 第三方声明
 
-本仓库发布 MeetNote 源码和项目图标。第三方组件保留各自的许可证。以下说明适用于本仓库的源码发布范围。
+本仓库发布 MeetNote 源码和项目图标。第三方组件保留各自的许可证。下文区分仓库源码和 GitHub Releases 发布的二进制包。
 
 | 组件 | 许可和来源 |
 | --- | --- |
 | Python 直接依赖 | [FastAPI](https://github.com/fastapi/fastapi) 和 [Pydantic](https://github.com/pydantic/pydantic) 使用 MIT，[Uvicorn](https://github.com/encode/uvicorn) 和 [HTTPX](https://github.com/encode/httpx) 使用 BSD-3-Clause，[python-multipart](https://github.com/Kludex/python-multipart) 使用 Apache-2.0。版本及传递依赖见 [uv.lock](uv.lock)。 |
 | Windows 直接依赖 | [Serde](https://github.com/serde-rs/serde)、[serde_json](https://github.com/serde-rs/json)、[windows 和 windows-core](https://github.com/microsoft/windows-rs) 提供 MIT 或 Apache-2.0 许可。依赖明细见 [Cargo.lock](native-win/Cargo.lock)。 |
 | macOS | 使用操作系统提供的 Apple 框架，仓库不附带 Apple SDK。 |
-| 媒体与 PDF | 运行时调用用户安装的 FFmpeg、ffprobe 和兼容的本机浏览器。本仓库不分发这些程序、Python 运行时或模型权重。 |
+| 媒体与 PDF | 源码版调用用户安装的 FFmpeg 和 ffprobe。桌面安装包自带这两个程序。PDF 导出使用用户的浏览器，发布包不含浏览器或模型权重。 |
+
+## 桌面安装包
+
+MeetNote 原创代码使用 MIT 许可。安装包内还包含以下独立组件，其各自许可不因打包而改变。Mac 版的声明在应用包 `Contents/Resources/licenses/` 内，Windows 版的声明在安装目录 `licenses/` 内。
+
+- 内置 CPython 3.12（macOS 使用可移植运行时，Windows 使用嵌入式运行时）。为桌面分发精简了开发和测试文件，并加入后端依赖。Python 许可及依赖声明保留在 `runtime/python` 下及各包的 `.dist-info` 目录中。
+- MeetNote 通过独立进程调用 FFmpeg 8.1.2 和 ffprobe。本次构建启用了 GPL 和 version3 选项，包含 x264、x265 及 SVT-AV1，媒体工具按 GPL-3.0-or-later 分发。精简了编解码器集并关闭网络协议。对应完整源文件和构建脚本随 [v1.0.0 Release](https://github.com/ryanbunny/MeetNote/releases/tag/v1.0.0) 一同提供，文件为 `MeetNote-media-sources.tar`。
+- Windows 版另含 Rust 标准库、相关 crates、MinGW-w64 运行库和 NSIS 安装程序的适用许可声明。
 
 如另行制作安装包，请按实际打包版本逐项核查运行时、依赖、编解码器、字体及其他资源的许可、署名和源码提供义务。FFmpeg 的许可取决于其构建选项，详见 [FFmpeg 官方许可说明](https://ffmpeg.org/legal.html)。
 

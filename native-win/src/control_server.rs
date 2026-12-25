@@ -835,7 +835,7 @@ mod tests {
         let ep: ControlEndpointFile = serde_json::from_str(&ep_text).unwrap();
         assert_eq!(ep.url, server.url());
         assert_eq!(ep.token, server.token());
-        assert_eq!(ep.version, "2.3.0");
+        assert_eq!(ep.version, "1.0.0");
 
         let addr = ep.url.trim_start_matches("http://");
 

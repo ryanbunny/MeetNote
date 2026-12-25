@@ -1,6 +1,6 @@
 [package]
 name = "meetnote-win"
-version = "2.3.0"
+version = "1.0.0"
 license = "MIT"
 edition = "2021"
 description = "MeetNote Windows x64 Native Capture Engine and System Tray Application"

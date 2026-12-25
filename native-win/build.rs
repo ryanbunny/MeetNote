@@ -30,7 +30,7 @@ fn main() {
     // Generate DPI-aware (PerMonitorV2) & Common Controls v6 Windows application manifest.
     let manifest_xml = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
-  <assemblyIdentity version="2.3.0.0" processorArchitecture="amd64" name="MeetNote.Desktop.App" type="win32"/>
+  <assemblyIdentity version="1.0.0.0" processorArchitecture="amd64" name="MeetNote.Desktop.App" type="win32"/>
   <description>MeetNote 腾讯会议本机录屏与智能纪要助手</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
@@ -55,14 +55,14 @@ fn main() {
     let manifest_path = out_dir.join("MeetNote.manifest");
     fs::write(&manifest_path, manifest_xml).expect("write MeetNote.manifest");
 
-    // Resource script: Icon ID 1 (default app & tray icon), Manifest ID 1, and VS_VERSION_INFO 2.3.0.0.
+    // Resource script: Icon ID 1 (default app & tray icon), Manifest ID 1, and VS_VERSION_INFO 1.0.0.0.
     let rc_content = r#"#pragma code_page(65001)
 1 ICON "MeetNote.ico"
 1 24 "MeetNote.manifest"
 
 1 VERSIONINFO
-FILEVERSION 2,3,0,0
-PRODUCTVERSION 2,3,0,0
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -75,23 +75,23 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "MeetNote"
       VALUE "FileDescription", "MeetNote 腾讯会议本机录屏与纪要助手"
-      VALUE "FileVersion", "2.3.0.0"
+      VALUE "FileVersion", "1.0.0.0"
       VALUE "InternalName", "MeetNote"
       VALUE "LegalCopyright", "Copyright (c) MeetNote"
       VALUE "OriginalFilename", "MeetNote.exe"
       VALUE "ProductName", "MeetNote"
-      VALUE "ProductVersion", "2.3.0"
+      VALUE "ProductVersion", "1.0.0"
     END
     BLOCK "040904b0"
     BEGIN
       VALUE "CompanyName", "MeetNote"
       VALUE "FileDescription", "MeetNote Meeting Recorder & Minutes Assistant"
-      VALUE "FileVersion", "2.3.0.0"
+      VALUE "FileVersion", "1.0.0.0"
       VALUE "InternalName", "MeetNote"
       VALUE "LegalCopyright", "Copyright (c) MeetNote"
       VALUE "OriginalFilename", "MeetNote.exe"
       VALUE "ProductName", "MeetNote"
-      VALUE "ProductVersion", "2.3.0"
+      VALUE "ProductVersion", "1.0.0"
     END
   END
   BLOCK "VarFileInfo"

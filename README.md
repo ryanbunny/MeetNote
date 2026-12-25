@@ -2,11 +2,37 @@
 
 MeetNote 是一款桌面会议录制与纪要工具。可以从腾讯会议、指定窗口或屏幕录制，也可以导入已有音视频。录制结束后，在浏览器中查看逐字稿、点击时间戳回放原话、整理待办并导出纪要。
 
-**自动开录默认关闭。** 请先告知参会人并取得所需同意，确认录制范围及音频和文字的处理方式。会议资料保存在本机。配置远程语音识别或大模型后，停录、导入或重新处理会触发相应服务调用，可能产生费用。详见[数据与隐私](PRIVACY.md)。
+## 下载安装
 
-## 先跑起来
+下载对应的安装包即可使用，无需安装 Python、FFmpeg 或编译工具。GitHub 自动生成的 **Source code** 是源码，普通用户请选择下表中的文件。
 
-需要 Python 3.11 及以上版本、[uv](https://docs.astral.sh/uv/)、[FFmpeg 和 ffprobe](https://ffmpeg.org/download.html)。将工具加入 PATH，建议使用支持 libx264、libx265 和 libsvtav1 的 FFmpeg 构建。仓库仅发布源码。
+| 系统 | 下载最新版 | 安装与启动 |
+| --- | --- | --- |
+| Mac · Apple 芯片（M 系列），macOS 15 及以上 | [下载 Mac 版 .dmg](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-macOS-arm64.dmg) | 打开磁盘映像，把 MeetNote 拖到「应用程序」，从那里启动。点击菜单栏声波图标进入「工作台」。 |
+| Windows 10 / 11 · x64（实验性） | [下载 Windows 安装程序 .exe](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-Windows-x64-Setup.exe) | 双击安装程序，按向导安装。启动后会打开浏览器工作台，托盘图标可再次打开它。 |
+
+[版本说明、测试范围与 SHA-256 校验值](https://github.com/ryanbunny/MeetNote/releases/latest) · [数据与隐私](PRIVACY.md)
+
+Mac 版仅使用本地签名，未经 Apple 公证。Windows 版没有发布者签名，也尚未在 Windows 真机上验证。系统可能拦截启动。请确认下载来源并核对校验值，遇到安全警告请勿关闭系统防护。Mac 用户可参考 [Apple 安全说明](https://support.apple.com/zh-cn/102445)。
+
+## 第一次使用
+
+1. **打开设置。** 在工作台打开右上角的「设置」。只导入文件时无需授予录屏和麦克风权限。
+2. **设置语音识别。** 选择阿里云百炼或 OpenAI 兼容接口，按服务商要求填写密钥和模型，点击「测试 ASR 连接」。需要自动纪要时，在「大模型与纪要」里配置另一个接口，点击「测试大模型连接」，然后保存设置。
+3. **导入或录制。** 点击「导入已有音视频」选择一段获准使用的文件。也可以按系统提示授予录制权限，确认录制范围后点击「开始录制」。工作台地址为 [127.0.0.1:18965](http://127.0.0.1:18965)，请先启动应用。
+
+**自动开录默认关闭。** 录制前请告知参会人并取得所需同意。安装包不含账号、密钥或模型。使用云服务时，音频会发送给语音识别服务，逐字稿会发送给纪要模型，可能产生费用。未配置识别服务时转写会失败并提示缺少配置，配置后可重新处理。
+
+### 使用本机模型
+
+在「设置 → 语音识别」中选择 OpenAI 兼容接口，填写本机服务地址和已部署的模型名，服务需支持 `/audio/transcriptions`。
+在「大模型与纪要」中填写兼容流式 `/chat/completions` 的本机接口和模型，例如 `http://127.0.0.1:11434/v1`。
+
+请确认两个服务自身都没有外发数据。更换接口地址时需重新填写对应密钥。校对发言人、结论和待办后可导出 Word、Markdown、字幕等内容。PDF 导出需要本机兼容的 Chromium 浏览器。
+
+## 从源码运行（开发者）
+
+需要 Python 3.11 及以上版本、[uv](https://docs.astral.sh/uv/)、[FFmpeg 和 ffprobe](https://ffmpeg.org/download.html)。将工具加入 PATH，建议使用支持 libx264、libx265 和 libsvtav1 的 FFmpeg 构建。
 
 ```sh
 git clone https://github.com/ryanbunny/MeetNote.git
@@ -45,21 +71,12 @@ cargo build --locked --release --target x86_64-pc-windows-gnu
 cd ..
 ```
 
-在 Windows 上保留仓库目录结构，从项目根目录用 PowerShell 运行以下命令。若从其他平台交叉编译，请先将生成的 MeetNote.exe 放在 Windows 仓库根目录，或放到下述相对路径。运行时需要 Windows 版 Python 环境和 FFmpeg。
+在 Windows 上保留仓库目录结构，从项目根目录用 PowerShell 运行以下命令。若从其他平台交叉编译，请将生成的 MeetNote.exe 放到下述相对路径。运行时需要 Windows 版 Python 环境和 FFmpeg。
 
 ```powershell
 uv sync --locked
 uv run --locked .\native-win\target\x86_64-pc-windows-gnu\release\MeetNote.exe
 ```
-
-## 配置转写和纪要
-
-1. 在「设置 → 语音识别」中选择阿里云百炼或 OpenAI 兼容接口。使用本机识别服务时，填写其基础地址和已部署的模型名，服务需支持 `/audio/transcriptions`。
-2. 在「大模型与纪要」中填写兼容流式 `/chat/completions` 的接口和模型。可使用云服务，也可连接本机模型，例如 `http://127.0.0.1:11434/v1`。本项目不附带模型。
-3. 保存设置后，用一段获准使用的短音频验证转写和纪要。未配置识别服务时，转写会提示缺少配置，已导入的文件仍留在本机。配置好服务后可重新处理。
-4. 校对发言人、时间戳、结论和待办，再导出 Markdown、Word、PDF 或字幕。PDF 导出需要本机兼容的 Chromium 浏览器。
-
-想让音频和文字都在本机处理，请将**两个接口**都指向可信的本机服务，并确认服务自身没有转发数据。更改接口地址时需重新填写对应密钥。
 
 ## 开发与反馈
 

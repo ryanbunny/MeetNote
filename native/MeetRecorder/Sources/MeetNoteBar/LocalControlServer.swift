@@ -315,7 +315,7 @@ final class LocalControlServer: @unchecked Sendable {
                 "ok": true,
                 "service": "MeetNoteBar",
                 "pid": Int(getpid()),
-                "version": "2.3.0"
+                "version": "1.0.0"
             ]), false)
 
         case ("GET", "/status"):

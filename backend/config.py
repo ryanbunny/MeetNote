@@ -15,7 +15,7 @@ from urllib.parse import urlparse, urlunparse
 
 from pydantic import BaseModel, Field
 
-APP_VERSION = "2.3.0"
+APP_VERSION = "1.0.0"
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -33,7 +33,11 @@ BACKEND_LOG_PATH = LOGS_DIR / "backend.log"
 CONFIG_PATH = DATA_DIR / "config.json"
 DB_PATH = DATA_DIR / "meetnote.db"
 NATIVE_DIST_DIR = ROOT_DIR / "native" / "dist"
-MEET_NOTE_BAR_APP = NATIVE_DIST_DIR / "MeetNote.app"
+# The packaged backend lives in <bundle>.app/Contents/Resources.
+if ROOT_DIR.name == "Resources" and ROOT_DIR.parent.name == "Contents" and ROOT_DIR.parent.parent.suffix == ".app":
+    MEET_NOTE_BAR_APP = ROOT_DIR.parent.parent
+else:
+    MEET_NOTE_BAR_APP = NATIVE_DIST_DIR / "MeetNote.app"
 
 BACKEND_HOST = "127.0.0.1"
 BACKEND_PORT = int(os.getenv("MEETNOTE_BACKEND_PORT", "18965"))

@@ -4868,7 +4868,7 @@ function renderStorageDiagnostics(summary) {
 function renderHealthDiagnostics(health) {
   if (!health) return;
   if ($("diagVersionChip")) {
-    $("diagVersionChip").textContent = `v${health.version || "2.3.0"}`;
+    $("diagVersionChip").textContent = `v${health.version || "1.0.0"}`;
   }
   const grid = $("diagHealthGrid");
   if (!grid) return;

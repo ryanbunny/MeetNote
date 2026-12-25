@@ -311,7 +311,7 @@ mod win32_tray {
         } else if det.is_in_call {
             "状态：检测到腾讯会议通话中".to_string()
         } else {
-            "状态：待机（MeetNote v2.3.0）".to_string()
+            "状态：待机（MeetNote v1.0.0）".to_string()
         };
         append_item(menu, MF_STRING.0 | MF_GRAYED.0, 0, &status_label);
         append_item(menu, MF_SEPARATOR.0, 0, "");

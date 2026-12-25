@@ -1135,7 +1135,7 @@ def generate_docx(
     app_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
         '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">\n'
-        "  <Application>MeetNote v2.3.0</Application>\n"
+        "  <Application>MeetNote v1.0.0</Application>\n"
         "</Properties>\n"
     )
 
@@ -1473,7 +1473,7 @@ def build_printable_html(
     {bookmarks_html}
     {transcript_html}
   </main>
-  <footer class="footer-note">由 MeetNote v2.3.0 生成 · {html.escape(datetime.now().strftime('%Y-%m-%d %H:%M'))}</footer>
+  <footer class="footer-note">由 MeetNote v1.0.0 生成 · {html.escape(datetime.now().strftime('%Y-%m-%d %H:%M'))}</footer>
 </body>
 </html>
 """

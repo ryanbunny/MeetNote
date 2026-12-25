@@ -76,7 +76,7 @@ for _ in $(seq 1 30); do
   sleep 0.2
 done
 
-echo "✅ MeetNote v2.3.0 已启动："
+echo "✅ MeetNote v1.0.0 已启动："
 if [[ "$UDS_READY" -eq 1 ]]; then
   echo "   - 顶部菜单栏：已联机（${APP_BUNDLE}，UDS ${MEETNOTE_CONTROL_SOCK}，权限 0600）"
 else

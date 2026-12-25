@@ -1,6 +1,6 @@
 [project]
 name = "meetnote"
-version = "2.3.0"
+version = "1.0.0"
 license = "MIT"
 description = "MeetNote 会议录制、语音转写与纪要助手"
 requires-python = ">=3.11"
