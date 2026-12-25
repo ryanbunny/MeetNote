@@ -1,19 +1,42 @@
 # MeetNote
 
+**简体中文** · [English](README.en.md)
+
 MeetNote 是一款桌面会议录制与纪要工具。可以从腾讯会议、指定窗口或屏幕录制，也可以导入已有音视频。录制结束后，在浏览器中查看逐字稿、点击时间戳回放原话、整理待办并导出纪要。
 
 ## 下载安装
 
-下载对应的安装包即可使用，无需安装 Python、FFmpeg 或编译工具。GitHub 自动生成的 **Source code** 是源码，普通用户请选择下表中的文件。
+安装包已包含 Python 和 FFmpeg，无需编译。请按系统选择下表中的文件，GitHub 自动生成的 **Source code** 仅供开发者使用。
 
 | 系统 | 下载最新版 | 安装与启动 |
 | --- | --- | --- |
-| Mac · Apple 芯片（M 系列），macOS 15 及以上 | [下载 Mac 版 .dmg](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-macOS-arm64.dmg) | 打开磁盘映像，把 MeetNote 拖到「应用程序」，从那里启动。点击菜单栏声波图标进入「工作台」。 |
-| Windows 10 / 11 · x64（实验性） | [下载 Windows 安装程序 .exe](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-Windows-x64-Setup.exe) | 双击安装程序，按向导安装。启动后会打开浏览器工作台，托盘图标可再次打开它。 |
+| Mac · Apple 芯片（M 系列），macOS 15 及以上 | [下载 Mac 版 .dmg](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-macOS-arm64.dmg) | 按下方说明安装。启动后，点击菜单栏声波图标进入「工作台」。 |
+| Windows 10 / 11 · x64（实验性） | [下载 Windows 版 .exe](https://github.com/ryanbunny/MeetNote/releases/latest/download/MeetNote-Windows-x64-Setup.exe) | 双击安装程序，按向导安装。启动后会打开浏览器工作台，托盘图标可再次打开它。 |
 
 [版本说明、测试范围与 SHA-256 校验值](https://github.com/ryanbunny/MeetNote/releases/latest) · [数据与隐私](PRIVACY.md)
 
-Mac 版仅使用本地签名，未经 Apple 公证。Windows 版没有发布者签名，也尚未在 Windows 真机上验证。系统可能拦截启动。请确认下载来源并核对校验值，遇到安全警告请勿关闭系统防护。Mac 用户可参考 [Apple 安全说明](https://support.apple.com/zh-cn/102445)。
+### Mac 首次打开
+
+v1.0.0 仅使用本地签名，未经 Apple 公证。请从上表下载，打开磁盘映像，将 MeetNote 拖入「应用程序」，再从那里双击启动。
+
+- **提示无法验证开发者或无法检查恶意软件**。仅在信任来源并确认文件未被篡改后，打开「系统设置 → 隐私与安全性」，向下滚动到「安全性」。如果出现「仍要打开」，点按并确认。这个例外仅适用于该应用。
+- **提示已损坏、将损坏电脑，或校验值不符**。请停止安装，不要强行打开。重新从官方发布页下载并核对文件。若警告仍在，请报告系统版本和完整提示，勿附真实会议内容。
+- **没有「仍要打开」按钮**。请勿关闭系统安全保护。受管理的设备请联系管理员。详见 [Apple 安全说明](https://support.apple.com/zh-cn/102445)。
+
+<details>
+<summary>如何核对 Mac 安装包的 SHA-256 校验值？</summary>
+
+如果文件保存在默认的「下载」文件夹，在终端运行以下命令。文件名或位置不同时，请替换为实际路径。
+
+```sh
+shasum -a 256 ~/Downloads/MeetNote-macOS-arm64.dmg
+```
+
+将输出的 64 位十六进制字符串与[同一版本发布页](https://github.com/ryanbunny/MeetNote/releases)中 `SHA256SUMS.txt` 里 DMG 对应的值逐位比较。校验值相同只能确认文件与发布版本一致，无法替代 Apple 公证。
+
+</details>
+
+**Windows 用户请注意**，v1.0.0 没有发布者签名，尚未在 Windows 真机上验证。遇到安全警告请勿关闭系统防护。
 
 ## 第一次使用
 
